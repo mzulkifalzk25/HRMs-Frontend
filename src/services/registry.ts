@@ -55,6 +55,7 @@ import { apiClient, type HttpClient } from '@/services/api'
 import { createHttpHealthService } from '@/services/health/health.http'
 import { createMockHealthService } from '@/services/health/health.mock'
 import type { HealthService } from '@/services/health/health.service'
+import { localMockSession, resetMockData, startMockPersistence } from '@/services/mock/persistence'
 
 export type ServiceMode = 'mock' | 'http'
 
@@ -67,10 +68,17 @@ export type MockFixtures = {
   invitedEmail: string
 }
 
+/** Mock-mode only controls (D-098). Absent in HTTP mode. */
+export type MockControls = {
+  /** Forget every saved mock change and the demo session, then reload from the seed data. */
+  resetData(): void
+}
+
 export type Services = {
   /** Which implementation set is active; the UI shows a "Mock data" badge for `mock`. */
   mode: ServiceMode
   mockFixtures: MockFixtures | null
+  mockControls: MockControls | null
   health: HealthService
   auth: AuthService
   dashboard: DashboardService
@@ -91,9 +99,12 @@ export function createServices(options: {
   useMockApi: boolean
   client: HttpClient
   mockLatencyMs?: number
+  /** Browser only: keep mock data and the demo session in localStorage (D-098). */
+  persistMock?: boolean
 }): Services {
   if (options.useMockApi) {
     const latencyMs = options.mockLatencyMs
+    if (options.persistMock) startMockPersistence()
     return {
       mode: 'mock',
       mockFixtures: {
@@ -114,8 +125,12 @@ export function createServices(options: {
         },
         invitedEmail: MOCK_INVITED_EMAIL,
       },
+      mockControls: { resetData: () => resetMockData() },
       health: createMockHealthService({ latencyMs }),
-      auth: createMockAuthService({ latencyMs }),
+      auth: createMockAuthService({
+        latencyMs,
+        session: options.persistMock ? localMockSession() : undefined,
+      }),
       dashboard: createMockDashboardService({ latencyMs }),
       employees: createMockEmployeeService({ latencyMs }),
       organization: createMockOrganizationService({ latencyMs }),
@@ -133,6 +148,7 @@ export function createServices(options: {
   return {
     mode: 'http',
     mockFixtures: null,
+    mockControls: null,
     health: createHttpHealthService(options.client),
     auth: createHttpAuthService(options.client),
     dashboard: createHttpDashboardService(options.client),
@@ -153,4 +169,5 @@ export function createServices(options: {
 export const services: Services = createServices({
   useMockApi: env.useMockApi,
   client: apiClient,
+  persistMock: import.meta.env.MODE !== 'test' && typeof window !== 'undefined',
 })

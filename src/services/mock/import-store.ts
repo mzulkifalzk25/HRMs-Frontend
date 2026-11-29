@@ -484,6 +484,10 @@ export function createImportStore(
       jobs = []
       counter = 0
     },
+    snapshot: () => ({ jobs, counter }),
+    restore(state: { jobs: StoredJob[]; counter: number }) {
+      ;({ jobs, counter } = state)
+    },
 
     create(type: ImportType, file: { name: string; size: number }): ImportJob {
       const v = requireHr()

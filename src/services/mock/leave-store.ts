@@ -601,6 +601,10 @@ export function createLeaveStore(
 
   return {
     reset: seed,
+    snapshot: () => ({ requests, ledger, counter }),
+    restore(state: { requests: StoredRequest[]; ledger: LedgerEntry[]; counter: number }) {
+      ;({ requests, ledger, counter } = state)
+    },
 
     // --- Imports (P7, D-096; mock backend only) ---------------------------------------------
     hasOverlap(employeeId: string, startDate: string, endDate: string): boolean {

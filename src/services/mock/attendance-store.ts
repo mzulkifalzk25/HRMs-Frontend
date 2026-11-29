@@ -152,6 +152,16 @@ export function createAttendanceStore(
 
   return {
     reset: seed,
+    snapshot: () => ({ records: [...records.values()], corrections, counter }),
+    restore(state: {
+      records: AttendanceRecord[]
+      corrections: CorrectionEntry[]
+      counter: number
+    }) {
+      records = new Map(state.records.map((r) => [r.id, r]))
+      corrections = state.corrections
+      counter = state.counter
+    },
 
     /** Historical attendance import (P7, mock backend only). */
     hasRecord(employeeId: string, date: string): boolean {

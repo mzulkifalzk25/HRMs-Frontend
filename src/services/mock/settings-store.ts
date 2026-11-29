@@ -95,6 +95,10 @@ export function createSettingsStore(
       settings = fresh()
       counter = 0
     },
+    snapshot: () => ({ settings, counter }),
+    restore(state: { settings: Settings; counter: number }) {
+      ;({ settings, counter } = state)
+    },
     /** For other mock stores (no viewer check). */
     peek: (): Settings => settings,
     holidaySet: (): Set<string> => new Set(settings.holidays.map((h) => h.date)),
