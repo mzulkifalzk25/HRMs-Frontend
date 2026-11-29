@@ -9,3 +9,8 @@ src/components/ui/
 
 # Planning docs and README: hand-formatted tables; Prettier would reflow them
 *.md
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/

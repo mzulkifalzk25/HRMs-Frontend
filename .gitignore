@@ -31,3 +31,8 @@ Thumbs.db
 dist-ssr/
 *.local
 .idea/
+
+# Playwright output (added for the E2E suite)
+test-results/
+playwright-report/
+blob-report/
