@@ -1,7 +1,7 @@
 # FormbaxHR — Backend API Implementation Specification
 
 > **Purpose:** everything a developer needs to build the Django 5.2 + Django REST Framework + PostgreSQL backend that replaces the frontend's mock services, without re-reading the frontend.
-> **Source of truth:** the frontend code on `dev-main` (Phases 1–8): every `src/features/*/api/*.http.ts` file (the exact requests the frontend sends), the Zod schemas in `src/features/*/schemas/` (the exact responses it accepts), and the mock backends in `src/services/mock/` (the business behaviour the backend must reproduce). Decisions: `docs/DECISIONS.md` (D-…, Q-…).
+> **Source of truth:** the frontend code on `dev-main` (Phases 1–8) plus `feat/frontend-completion` (see T. Changelog): every `src/features/*/api/*.http.ts` file (the exact requests the frontend sends), the Zod schemas in `src/features/*/schemas/` (the exact responses it accepts), and the mock backends in `src/services/mock/` (the business behaviour the backend must reproduce). Decisions: `docs/DECISIONS.md` (D-…, Q-…).
 > **Status labels used throughout:**
 > - `CONFIRMED`: verified in frontend code or a confirmed decision.
 > - `PROPOSED`: recommended implementation choice; the frontend works with it.
@@ -12,7 +12,7 @@
 
 ## Contents
 
-A. Backend architecture · B. API conventions · C. Authentication and users · D. Employees · E. Organization · F. Attendance · G. Leave and approvals · H. Notifications and announcements · I. Excel imports · J. Reports · K. Settings · L. Audit log · M. Database models · N. Permissions matrix · O. Frontend-to-backend mapping · P. API summary · Q. Implementation order · R. Unresolved decisions · S. Contract mismatches and gaps
+A. Backend architecture · B. API conventions · C. Authentication and users · D. Employees · E. Organization · F. Attendance · G. Leave and approvals · H. Notifications and announcements · I. Excel imports · J. Reports · K. Settings · L. Audit log · M. Database models · N. Permissions matrix · O. Frontend-to-backend mapping · P. API summary · Q. Implementation order · R. Unresolved decisions · S. Contract mismatches and gaps · T. Changelog
 
 ### Example data used in every example
 
@@ -155,7 +155,7 @@ GET /api/v1/employees/?page=2&page_size=25
 }
 ```
 
-`next`/`previous` may be absolute or relative URLs or `null`; the frontend only uses `count` and `results`. Allowed page sizes are listed per endpoint; enforce a `max_page_size` of 100, except where an endpoint documents a larger export limit (attendance and leave exports request 5,000).
+`next`/`previous` may be absolute or relative URLs or `null`; the frontend only uses `count` and `results`. Allowed page sizes are listed per endpoint; enforce a `max_page_size` of 100, except where an endpoint documents a larger export limit (attendance, leave and employee directory exports request 5,000).
 
 ### B.6 Filtering, search, sorting (CONFIRMED per endpoint)
 
@@ -172,7 +172,7 @@ Exact parameter names per endpoint. Empty parameters are omitted by the client. 
 | 401 | not signed in / token expired | `unauthorized` / `token_not_valid` |
 | 403 | signed in but role not allowed | `forbidden` |
 | 404 | not found **or outside the caller's scope** | `not_found` |
-| 409 | state conflict | `already_checked_in`, `already_checked_out`, `conflict`, `already_decided`, `insufficient_balance`, `cannot_cancel`, `dry_run_required`, `already_executed`, `duplicate` |
+| 409 | state conflict | `already_checked_in`, `already_checked_out`, `conflict`, `already_decided`, `insufficient_balance`, `cannot_cancel`, `dry_run_required`, `already_executed`, `duplicate`, `duplicate_request`, `no_decider` |
 | 429 | rate limited | `rate_limited` |
 | 5xx | server error | — |
 
@@ -361,7 +361,7 @@ No national-ID or sensitive identifiers are collected (D-084). No hard delete (R
 ### D.2 `GET employees/` — directory (Employee directory page, global search)
 
 - Roles: all except `employee` (`403`). Scope: C.1.
-- Query: `page`, `page_size` (10, 25, 50), `search` (first/last name, email, employee code), `department`, `team`, `role`, `status`, `manager` (direct reports of that id), `ordering` ∈ `last_name`, `-last_name`, `joining_date`, `-joining_date`, `employee_code`, `-employee_code`.
+- Query: `page`, `page_size` (10, 25, 50; 5000 for the CSV export), `search` (first/last name, email, employee code), `department`, `team`, `role`, `status`, `manager` (direct reports of that id), `ordering` ∈ `last_name`, `-last_name`, `joining_date`, `-joining_date`, `employee_code`, `-employee_code`.
 
 ```http
 GET /api/v1/employees/?search=ali&department=d0000000-0000-4000-8000-000000000001&page=1&page_size=25&ordering=last_name
@@ -546,7 +546,9 @@ Frontend: `src/features/attendance/` (check-in card, My attendance, Attendance r
 | Absent | not derived; `absent` count is the backend's number (mock 0) | UNRESOLVED Q-ATT-02 |
 | Weekends/holidays in attendance | no rule | UNRESOLVED Q-ATT-05 |
 | Location / IP | not captured | UNRESOLVED Q-ATT-07 |
-| Corrections | HR only, reason ≥ 5 chars, same day, check-out after check-in, no time limit, no approval | provisional D-086, UNRESOLVED Q-ATT-04 |
+| Corrections | HR corrects directly: reason ≥ 5 chars, same day, check-out after check-in, no time limit | provisional D-086, UNRESOLVED Q-ATT-04 |
+| Correction requests | employee asks for own day (today or earlier, also a day without a record); manager(s) decide, HR when none; HR may decide any but their own; approval applies the times (audited); decline needs reason ≥ 5; one pending request per person and day | provisional D-099, UNRESOLVED Q-ATT-04 |
+| Overtime | `overtime_ms` = time after the official 18:00 check-out on the record's day; tracking only (no approval, no pay effect) | provisional D-100, UNRESOLVED Q-ATT-08 |
 
 **Classification (server, pseudo-code):**
 
@@ -580,11 +582,12 @@ Session state shown by the UI (derived on the client from the record): `in_progr
   "check_in_status": "late",
   "check_out_status": null,
   "duration_ms": null,
+  "overtime_ms": null,
   "corrected": false
 }
 ```
 
-After check-out at 18:02:41: `"check_out_at": "2026-11-25T18:02:41.000+05:00"`, `"check_out_status": "within_window"`, `"duration_ms": 31361000`.
+After check-out at 18:02:41: `"check_out_at": "2026-11-25T18:02:41.000+05:00"`, `"check_out_status": "within_window"`, `"duration_ms": 31361000`, `"overtime_ms": 161000`. `overtime_ms` is required (null while open, 0 before 18:00).
 
 ### F.3 Endpoints
 
@@ -599,6 +602,11 @@ After check-out at 18:02:41: `"check_out_at": "2026-11-25T18:02:41.000+05:00"`, 
 | F7 | `POST attendance/{id}/corrections/` | HR | Correct a record |
 | F8 | `GET attendance/{id}/corrections/` | in scope | Correction history |
 | F9 | `GET attendance/summary/` | all (scoped) | Live team attendance on dashboards |
+| F10 | `GET attendance/correction-requests/?scope=&status=&page=&page_size=` | all | Corrections page (My requests / To review) |
+| F11 | `POST attendance/correction-requests/` | all (own) | Request a correction (Corrections page, My attendance) |
+| F12 | `POST attendance/correction-requests/{id}/approve/` | decider, HR | Approve |
+| F13 | `POST attendance/correction-requests/{id}/decline/` | decider, HR | Decline with reason |
+| F14 | `POST attendance/correction-requests/{id}/cancel/` | requester | Withdraw while pending |
 
 **F1** `200`:
 
@@ -651,6 +659,35 @@ After check-out at 18:02:41: `"check_out_at": "2026-11-25T18:02:41.000+05:00"`, 
 ```
 
 `on_leave` = active people with approved leave covering today (working day) and no check-in; `not_checked_in = total − present − on_leave`; `incomplete` = open sessions from earlier days; `absent` UNRESOLVED (return 0 until Q-ATT-02).
+
+**F10–F14 Correction requests** (provisional D-099). Object:
+
+```json
+{
+  "id": "acr00000-0000-4000-8000-000000000001",
+  "employee_id": "00000000-0000-4000-8000-000000000006",
+  "employee_name": "Ali Demo",
+  "date": "2026-11-24",
+  "current": { "check_in_at": "2026-11-24T09:20:00.000+05:00", "check_out_at": null },
+  "requested": { "check_in_at": "2026-11-24T08:55:00.000+05:00", "check_out_at": "2026-11-24T18:05:00.000+05:00" },
+  "reason": "Forgot to check out after the client call.",
+  "status": "pending",
+  "submitted_at": "2026-11-25T10:00:00.000+05:00",
+  "decider_names": ["Imran Demo"],
+  "decided_at": null,
+  "decided_by_name": null,
+  "decision_note": null,
+  "allowed_actions": ["cancel"]
+}
+```
+
+`status` ∈ `pending`, `approved`, `declined`, `cancelled`. `current` = the record's times when the request was made (both null for a missed day). `allowed_actions` ⊆ `approve`, `decline`, `cancel`, computed for the caller (the UI shows only these buttons).
+
+**F10** `scope=mine` → own requests; `scope=to_review` → requests the caller may decide (HR: everyone's except their own). Optional `status`. DRF page, newest `submitted_at` first; page sizes 10/25/50.
+
+**F11** body `{"date": "2026-11-24", "check_in_at": "…+05:00", "check_out_at": "…+05:00" | null, "reason": "…"}` → `201` object. Deciders = the requester's active managers, otherwise active HR Administrators other than the requester. `400` fields: `date` ("Pick today or an earlier day."), `reason` (< 5 chars), `check_in_at`/`check_out_at` ("The time must be on the chosen day."), `check_out_at` ("Check-out must be after check-in."). `409 duplicate_request` when a pending request exists for that day; `409 no_decider` when nobody can decide. Notifies deciders (`approval_required`, link `/attendance/corrections`).
+
+**F12** body `{"note": null | "…"}` → `200` object; applies the requested times exactly like F7 (creates the record when missing), writes a correction entry (actor = decider, reason `Correction request approved: <reason>`) and an audit entry. **F13** body `{"note": "…"}` (≥ 5 chars, else `400` field `note`). F12/F13: `403` when the caller may not decide (incl. the requester), `404` when not visible, `409 already_decided`. Both notify the requester (`correction_decided`). **F14** no body; requester only (`403` otherwise), `409 already_decided` when not pending. Use `select_for_update` on the request so two deciders cannot both act.
 
 ### F.4 Integrity (PROPOSED)
 
@@ -884,7 +921,7 @@ Frontend: `src/features/notifications/` (bell menu in the top bar, `/notificatio
 }
 ```
 
-`type` ∈ `leave_submitted`, `approval_required`, `leave_approved`, `leave_declined`, `leave_cancelled`, `attendance_reminder`, `announcement`. `link` is an **in-app path** (`/leave/requests/{id}`, `/attendance`, `/announcements#{id}`) or `null`. Source records (PROPOSED model fields): `source_type` + `source_id` stored, not returned.
+`type` ∈ `leave_submitted`, `approval_required`, `leave_approved`, `leave_declined`, `leave_cancelled`, `correction_decided`, `attendance_reminder`, `announcement` (`correction_decided` cannot be muted). `link` is an **in-app path** (`/leave/requests/{id}`, `/attendance`, `/attendance/corrections`, `/announcements#{id}`) or `null`. Source records (PROPOSED model fields): `source_type` + `source_id` stored, not returned.
 
 ### H.2 Triggers and recipients (CONFIRMED D-064, D-089, D-093; port `leave-recipients.ts`, `leave-messages.ts`)
 
@@ -1097,7 +1134,7 @@ Array, active people only, departments with headcount > 0:
 
 ## K. Settings
 
-Frontend: `src/features/settings/` (`/settings` tabs Company, Attendance policy, Leave, Working days and holidays, Approvals; `settings.http.ts`). Mock: `src/services/mock/settings-store.ts`. Provisional D-097 (UNRESOLVED Q-SET-01, Q-SET-02). Reads: every signed-in user (the leave form needs holidays). Writes: `hr_admin`; every change is audited.
+Frontend: `src/features/settings/` (`/settings` tabs Company, Attendance policy, Leave, Working days and holidays, Approvals; `settings.http.ts`). Mock: `src/services/mock/settings-store.ts`. Provisional D-097 (UNRESOLVED Q-SET-01, Q-SET-02). Reads: every signed-in user (the leave form and the read-only Holidays page `/holidays` need holidays). Writes: `hr_admin`; every change is audited.
 
 ```json
 {
@@ -1236,9 +1273,11 @@ Email lives on `User`; serializers expose it on the employee.
 | | check_in_status | Char(`early`,`on_time`,`late`) | yes | computed; index |
 | | check_out_status | Char(`within_window`,`before_window`) | yes | computed |
 | | duration_ms | BigInteger | yes | computed |
+| | overtime_ms | BigInteger | yes | computed (D-100) |
 | | corrected | Boolean | no (False) | |
 | | source | Char(`self`,`import`,`correction`) | no | PROPOSED |
 | **AttendanceCorrection** | record FK CASCADE; actor FK Employee; reason Text; before_check_in_at, before_check_out_at, after_check_in_at, after_check_out_at DateTimeTZ null | | | append-only |
+| **AttendanceCorrectionRequest** | employee FK; date Date; current_check_in_at, current_check_out_at, requested_check_in_at, requested_check_out_at DateTimeTZ null; reason Text; status Char; submitted_at; deciders M2M Employee; decided_by FK null; decided_at null; decision_note Text null | | | partial unique (employee, date) where status = pending (D-099) |
 
 ### leave
 
@@ -1321,6 +1360,7 @@ L = list, V = view, C = create, U = update, D = delete, A = approve/decide. "Sco
 | Own attendance (check-in/out, history) | C V | C V | C V | C V | C V | C V |
 | Team / org attendance | L V all | L V scope | L V scope | L V scope | L V scope | — |
 | Attendance corrections | C (U record), V history | V history (scope) | V history (scope) | V history (scope) | V history (scope) | V history (own) |
+| Attendance correction requests | C own; L V all; A any but own | C own; L V A as decider | C own; L V A as decider | C own; L V A as decider | C own; L V A as decider | C own; L V own; cancel own |
 | Leave: own requests | C V, cancel | C V, cancel | C V, cancel | C V, cancel | C V, cancel | C V, cancel |
 | Leave: others' requests | L V all; A as override (reason) or when routed to HR | L V scope/participant; A when decision-maker | L V scope/participant; A when decision-maker (Associate PM leave, or as manager) | L V scope/participant; review/recommend | L V scope/participant; review/recommend (A only if they are the person's manager) | — |
 | Leave balances / ledger | L V all; C adjustment | V own | V own | V own | V own | V own |
@@ -1369,6 +1409,9 @@ Every service method the UI calls (via `src/services/registry.ts`). "Body/query"
 | | .correct | `POST attendance/{id}/corrections/` | `{check_in_at, check_out_at, reason}` | record |
 | | .listCorrections | `GET attendance/{id}/corrections/` | — | correction[] |
 | | .getSummary | `GET attendance/summary/` | — | summary |
+| | .listCorrectionRequests | `GET attendance/correction-requests/` | `scope, status, page, page_size` | `pageSchema(correctionRequestSchema)` |
+| | .requestCorrection | `POST attendance/correction-requests/` | `{date, check_in_at, check_out_at, reason}` | `correctionRequestSchema` |
+| | .approveCorrectionRequest / .declineCorrectionRequest / .cancelCorrectionRequest | `POST attendance/correction-requests/{id}/approve/` · `/decline/` · `/cancel/` | `{note}` (approve: optional, decline: required) · — | `correctionRequestSchema` |
 | `features/leave/api/leave.http.ts` | LeaveService.getBalances / .getLedger | `GET leave/balances/`, `leave/ledger/` | `employee, year` | arrays |
 | | .adjustAllocation | `POST leave/allocations/` | `{employee_id, leave_type, year, days, reason}` | ledger entry |
 | | .previewRoute | `GET leave/route/` | `manager` (repeated) | `routePreviewSchema` |
@@ -1397,7 +1440,7 @@ Mocks that the real backend replaces 1:1: `services/mock/{hr,attendance,leave,no
 
 ## P. API summary
 
-83 endpoints, all under `/api/v1/`. Roles: as listed (scope rules in N).
+88 endpoints, all under `/api/v1/`. Roles: as listed (scope rules in N).
 
 | Module | Method | Endpoint | Purpose | Authentication | Allowed roles |
 |---|---|---|---|---|---|
@@ -1445,6 +1488,11 @@ Mocks that the real backend replaces 1:1: `services/mock/{hr,attendance,leave,no
 | Attendance | POST | `attendance/{id}/corrections/` | Correct with reason | Bearer | HR |
 | Attendance | GET | `attendance/{id}/corrections/` | Correction history | Bearer | In scope |
 | Attendance | GET | `attendance/summary/` | Today in scope | Bearer | All |
+| Attendance | GET | `attendance/correction-requests/` | Own / to-review correction requests | Bearer | All |
+| Attendance | POST | `attendance/correction-requests/` | Request a correction | Bearer | All |
+| Attendance | POST | `attendance/correction-requests/{id}/approve/` | Approve (applies times) | Bearer | Decider, HR |
+| Attendance | POST | `attendance/correction-requests/{id}/decline/` | Decline with reason | Bearer | Decider, HR |
+| Attendance | POST | `attendance/correction-requests/{id}/cancel/` | Withdraw | Bearer | Requester |
 | Leave | GET | `leave/balances/` | Balances per type | Bearer | Own; others HR |
 | Leave | GET | `leave/ledger/` | Ledger entries | Bearer | Own; others HR |
 | Leave | POST | `leave/allocations/` | Adjust allocation | Bearer | HR |
@@ -1527,7 +1575,8 @@ All have a provisional frontend rule; the backend should implement the same prov
 | Q-ATT-01 | Check-out before 17:45 | `before_window`, no penalty |
 | Q-ATT-02 | Definition of absent | not derived (0) |
 | Q-ATT-03 | Several sessions per day | one session |
-| Q-ATT-04 | Correction rules | HR only, reason, same day, no limit, no approval |
+| Q-ATT-04 | Correction rules | HR corrects directly with a reason; employees request corrections that their manager (or HR) approves (D-099) |
+| Q-ATT-08 | Overtime definition | time after 18:00, tracking only (D-100) |
 | Q-ATT-05 | Weekends, holidays, leave vs attendance | no rule (display only) |
 | Q-ATT-06 | Forgotten check-out | flagged, never auto-closed |
 | Q-ATT-07 | Location/IP | none |
@@ -1571,7 +1620,7 @@ Attendance (F5) and leave (G7) exports request `page_size=5000`; allow that size
 
 ### S.6 Features the frontend does not provide (NOT IMPLEMENTED)
 
-Password change while signed in, profile self-edit, employee documents, employee hard delete (by design), notification detail endpoint, import-completion notifications, audit detail endpoint and export, **leave attachment download** (the UI shows name and size only; no endpoint to fetch the file — add `GET leave/requests/{id}/attachment/` when a screen needs it), draft leave requests, report export endpoints.
+Password change while signed in, profile self-edit, multiple shifts (one standard 09:00–18:00 shift exists, D-051/D-054), employee directory export endpoint (the directory CSV is built client-side from `GET employees/?page_size=5000`, same as other list exports), employee documents, employee hard delete (by design), notification detail endpoint, import-completion notifications, audit detail endpoint and export, **leave attachment download** (the UI shows name and size only; no endpoint to fetch the file — add `GET leave/requests/{id}/attachment/` when a screen needs it), draft leave requests, report export endpoints.
 
 ### S.7 Areas with too little frontend information
 
@@ -1585,3 +1634,23 @@ Password change while signed in, profile self-edit, employee documents, employee
 ### Is this enough to start the backend?
 
 Yes. Every endpoint the frontend calls is specified with its exact request, response and errors, and the business rules exist as tested reference code in `src/features/*/lib`. Fix S.1 and S.2 before connecting the frontend, and keep the provisional rules in section R configurable.
+
+---
+
+## T. Changelog
+
+Changes to this contract, newest first. Each entry is a backend to-do.
+
+### 2026-11-29 (branch `feat/frontend-completion`)
+
+| Change | Endpoint / field | Backend to-do |
+|---|---|---|
+| Added | `overtime_ms` on the attendance record (F.2) | Compute on every write: time after 18:00 Karachi on the record's day; null while open (D-100) |
+| Added | F10–F14 `attendance/correction-requests/…` | New model `AttendanceCorrectionRequest`, list/create/approve/decline/cancel, deciders, `allowed_actions`, notifications, audit on approval (D-099) |
+| Added | 409 codes `duplicate_request`, `no_decider` (B.7) | Return them from F11 |
+| Added | Notification type `correction_decided`; link `/attendance/corrections` (H.1) | Add to the type choices; not mutable |
+| Changed | `GET settings/` is also read by the Holidays page for every role (K) | No change if reads are already open to all signed-in users |
+| Changed | `GET employees/` is called with `page_size=5000` for the directory CSV export (D.2) | Allow `page_size` up to 5000 on this endpoint (as for F5 and leave lists) |
+| Clarified | Shifts: one standard shift only; multiple shifts not in scope (S.6) | None |
+| Note | Mock mode now keeps data in the browser (localStorage) between reloads (D-098) | None: frontend-only; the real API is unaffected |
+
