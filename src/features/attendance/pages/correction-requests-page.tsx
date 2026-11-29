@@ -64,20 +64,22 @@ export function CorrectionRequestsPage() {
           </Button>
         }
       />
-      <Tabs defaultValue={reviews ? 'to_review' : 'mine'}>
-        <TabsList>
-          {reviews ? <TabsTrigger value="to_review">To review</TabsTrigger> : null}
-          <TabsTrigger value="mine">My requests</TabsTrigger>
-        </TabsList>
-        {reviews ? (
+      {reviews ? (
+        <Tabs defaultValue="to_review">
+          <TabsList>
+            <TabsTrigger value="to_review">To review</TabsTrigger>
+            <TabsTrigger value="mine">My requests</TabsTrigger>
+          </TabsList>
           <TabsContent value="to_review">
             <RequestList scope="to_review" />
           </TabsContent>
-        ) : null}
-        <TabsContent value="mine">
-          <RequestList scope="mine" />
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="mine">
+            <RequestList scope="mine" />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <RequestList scope="mine" />
+      )}
       <RequestCorrectionDialog target={target} today={today} onClose={() => setTarget(null)} />
     </div>
   )
