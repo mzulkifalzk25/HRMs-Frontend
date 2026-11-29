@@ -100,3 +100,20 @@ export function LiveLeaveBalances() {
     </Live>
   )
 }
+
+/** Approved leave covering today, within the caller's scope (HR: everyone). */
+export function LiveOnLeaveToday() {
+  const [today] = useState(() => appDateKey(new Date()))
+  const list = useLeaveList({ page: 1, pageSize: 10, status: 'approved', from: today, to: today })
+  return (
+    <Live query={list} label="who is on leave">
+      {(page) => (
+        <LeaveRequestList
+          requests={page.results}
+          emptyText="Nobody in your scope is on leave today."
+          linkTo={requestLink}
+        />
+      )}
+    </Live>
+  )
+}

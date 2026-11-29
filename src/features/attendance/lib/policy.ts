@@ -8,6 +8,8 @@
 // - Official checkout 18:00; checkout from 17:45 onward has no early-departure penalty.
 // - Checkout BEFORE 17:45: policy not decided (Q-ATT-01) → "unclassified", no penalty, no flag logic.
 // - Duration = actual checkout − actual check-in. No rounding, no break deduction.
+// - Overtime (provisional D-100): time after the official 18:00 checkout. Tracking only, like
+//   Late-In: no approval, no pay effect (D-053).
 import { APP_TIMEZONE } from '@/constants/app'
 import { appDateKey, msSinceAppMidnight, toDate, type Instant } from '@/lib/datetime'
 
@@ -74,6 +76,15 @@ export function workingDurationMs(
   const ms = toDate(checkOut).getTime() - toDate(checkIn).getTime()
   if (ms < 0) throw new RangeError('Checkout is before check-in')
   return ms
+}
+
+/** Time after the official checkout (18:00 Karachi), or null while open. Tracking only (D-100). */
+export function overtimeMs(
+  checkOut: Instant | null,
+  policy: AttendancePolicy = ATTENDANCE_POLICY,
+): number | null {
+  if (checkOut === null) return null
+  return Math.max(0, msSinceAppMidnight(checkOut) - minutesToMs(policy.officialCheckOut))
 }
 
 /** The calendar day (Asia/Karachi) a check-in belongs to. */

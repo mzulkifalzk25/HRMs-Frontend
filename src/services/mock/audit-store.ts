@@ -39,6 +39,10 @@ export function createAuditStore(options: { now?: () => Date } = {}) {
       entries = []
       counter = 0
     },
+    snapshot: () => ({ entries, counter }),
+    restore(state: { entries: AuditEntry[]; counter: number }) {
+      ;({ entries, counter } = state)
+    },
     record(input: AuditInput): void {
       counter += 1
       entries.push(

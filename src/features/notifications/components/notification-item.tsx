@@ -3,6 +3,7 @@
 import {
   AlarmClock,
   Ban,
+  ClockAlert,
   CalendarPlus,
   CheckCircle2,
   ListChecks,
@@ -21,6 +22,7 @@ const NOTIFICATION_ICONS: Record<NotificationType, { icon: LucideIcon; className
   leave_approved: { icon: CheckCircle2, className: 'text-success' },
   leave_declined: { icon: XCircle, className: 'text-destructive' },
   leave_cancelled: { icon: Ban, className: 'text-muted-foreground' },
+  correction_decided: { icon: ClockAlert, className: 'text-info' },
   attendance_reminder: { icon: AlarmClock, className: 'text-warning' },
   announcement: { icon: Megaphone, className: 'text-info' },
 }

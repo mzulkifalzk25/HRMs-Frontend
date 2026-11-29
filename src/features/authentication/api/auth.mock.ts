@@ -2,8 +2,9 @@
 // emails use the reserved `.test` domain, and the shared password is a mock-mode value shown on
 // the login page in mock mode. Nothing here is a production credential.
 // State lives in memory for the browser session, like a real server would keep it: password
-// changes stick, invitations can be used once, and a page reload ends the mock session
-// (the real app restores sessions through the httpOnly refresh cookie, D-079).
+// changes stick and invitations can be used once. In the browser the signed-in demo email is kept
+// in localStorage (D-098) so a reload restores the session, as the httpOnly refresh cookie does in
+// the real app (D-079); tests use no storage, so there a reload ends the mock session.
 import { ApiError } from '@/services/api'
 import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
 import { setMockViewer } from '@/services/mock/mock-session'
@@ -100,11 +101,18 @@ function toUser({ password: _password, ...user }: MockAccount): User {
   return user
 }
 
-export function createMockAuthService(options: { latencyMs?: number } = {}): AuthService {
+/** Where the mock keeps the signed-in email between reloads (stands in for the refresh cookie). */
+export type MockSessionStore = { load(): string | null; save(email: string | null): void }
+
+export function createMockAuthService(
+  options: { latencyMs?: number; session?: MockSessionStore } = {},
+): AuthService {
   const latency = options.latencyMs ?? DEFAULT_MOCK_LATENCY_MS
   const accounts = new Map(MOCK_ACCOUNTS.map((account) => [account.email, { ...account }]))
   const usedInvites = new Set<string>([MOCK_TOKENS.inviteUsed])
-  let current: { userEmail: string; refreshGeneration: number } | null = null
+  const savedEmail = options.session?.load() ?? null
+  let current: { userEmail: string; refreshGeneration: number } | null =
+    savedEmail && accounts.has(savedEmail) ? { userEmail: savedEmail, refreshGeneration: 0 } : null
   let tokenCounter = 0
 
   const issue = (account: MockAccount): AuthSession => {
@@ -145,12 +153,14 @@ export function createMockAuthService(options: { latencyMs?: number } = {}): Aut
         })
       }
       current = { userEmail: account.email, refreshGeneration: 0 }
+      options.session?.save(account.email)
       return issue(account)
     },
 
     async logout() {
       await simulateLatency(latency)
       current = null // the mock equivalent of blacklisting the refresh token (D-078)
+      options.session?.save(null)
       setMockViewer(null)
     },
 

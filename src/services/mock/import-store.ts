@@ -194,7 +194,7 @@ export function createImportStore(
           ],
         }
       case 'attendance': {
-        const old = (n: number) => weekdayBack(shiftDateKey(today, -45), n)
+        const old = (n: number) => weekdayBack(shiftDateKey(today, -120), n)
         const recent = weekdayBack(shiftDateKey(today, -1), 0)
         return {
           columns: ['Employee ID', 'Date', 'Time in', 'Time out'],
@@ -483,6 +483,10 @@ export function createImportStore(
     reset() {
       jobs = []
       counter = 0
+    },
+    snapshot: () => ({ jobs, counter }),
+    restore(state: { jobs: StoredJob[]; counter: number }) {
+      ;({ jobs, counter } = state)
     },
 
     create(type: ImportType, file: { name: string; size: number }): ImportJob {

@@ -686,6 +686,19 @@ export function createHrStore() {
       }
     },
 
+    /** Persistence (mock mode only, persistence.ts): plain data, JSON-safe. */
+    snapshot: () => ({ employees, departments, designations, teams, projects, counter }),
+    restore(state: {
+      employees: StoredEmployee[]
+      departments: StoredDepartment[]
+      designations: StoredDesignation[]
+      teams: StoredTeam[]
+      projects: Project[]
+      counter: number
+    }) {
+      ;({ employees, departments, designations, teams, projects, counter } = state)
+    },
+
     reset() {
       employees = seedEmployees()
       departments = DEPARTMENTS.map((d) => ({ ...d }))

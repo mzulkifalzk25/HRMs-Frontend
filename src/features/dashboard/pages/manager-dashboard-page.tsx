@@ -5,7 +5,7 @@ import { useManagerDashboard } from '../api/use-dashboards'
 import { LiveTeamAttendance } from '../components/live-team-attendance'
 import { DashboardHeader } from '../components/dashboard-header'
 import { TeamMemberList } from '../components/dashboard-lists'
-import { LiveApprovalTasks, LiveTeamLeave } from '../components/live-leave'
+import { LiveApprovalTasks, LiveOnLeaveToday, LiveTeamLeave } from '../components/live-leave'
 import { DashboardQueryView } from '../components/dashboard-query-view'
 
 export function ManagerDashboardPage({ service }: { service?: DashboardService }) {
@@ -30,9 +30,18 @@ export function ManagerDashboardPage({ service }: { service?: DashboardService }
                 <LiveTeamLeave emptyText="Your team has not requested leave recently." />
               </SectionCard>
             </div>
-            <SectionCard title="Team overview" description={`${data.team.length} people`}>
-              <TeamMemberList members={data.team} />
-            </SectionCard>
+            <div className="grid gap-6 lg:grid-cols-3">
+              <SectionCard
+                title="Team overview"
+                description={`${data.team.length} people`}
+                className="lg:col-span-2"
+              >
+                <TeamMemberList members={data.team} />
+              </SectionCard>
+              <SectionCard title="On leave today" description="Approved leave">
+                <LiveOnLeaveToday />
+              </SectionCard>
+            </div>
           </div>
         )}
       </DashboardQueryView>

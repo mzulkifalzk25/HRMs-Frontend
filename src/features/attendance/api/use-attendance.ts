@@ -2,7 +2,12 @@
 // query (today, history, team lists, summaries, dashboards).
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { services } from '@/services/registry'
-import type { AttendanceListQuery, CorrectionInput } from '../schemas/attendance.schema'
+import type {
+  AttendanceListQuery,
+  CorrectionInput,
+  CorrectionRequestInput,
+  CorrectionRequestQuery,
+} from '../schemas/attendance.schema'
 import type { AttendanceService } from './attendance.service'
 
 export const attendanceKeys = {
@@ -13,6 +18,7 @@ export const attendanceKeys = {
   record: (id: string) => ['attendance', 'record', id] as const,
   corrections: (id: string) => ['attendance', 'corrections', id] as const,
   summary: ['attendance', 'summary'] as const,
+  requests: (query: CorrectionRequestQuery) => ['attendance', 'requests', query] as const,
 }
 
 const svc = (service?: AttendanceService) => service ?? services.attendance
@@ -85,5 +91,44 @@ export function useCorrectAttendance(service?: AttendanceService) {
     mutationFn: ({ id, input }: { id: string; input: CorrectionInput }) =>
       svc(service).correct(id, input),
     onSuccess: refresh,
+  })
+}
+
+// Correction requests (D-099) ----------------------------------------------------------------
+
+export function useCorrectionRequests(query: CorrectionRequestQuery, service?: AttendanceService) {
+  return useQuery({
+    queryKey: attendanceKeys.requests(query),
+    queryFn: ({ signal }) => svc(service).listCorrectionRequests(query, { signal }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useRequestCorrection(service?: AttendanceService) {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: (input: CorrectionRequestInput) => svc(service).requestCorrection(input),
+    onSuccess: refresh,
+  })
+}
+
+export type CorrectionDecision =
+  | { id: string; action: 'approve'; note?: string }
+  | { id: string; action: 'decline'; note: string }
+  | { id: string; action: 'cancel' }
+
+/** Decisions are never retried automatically; a repeated decision answers 409. */
+export function useCorrectionDecision(service?: AttendanceService) {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: (decision: CorrectionDecision) => {
+      const s = svc(service)
+      if (decision.action === 'approve')
+        return s.approveCorrectionRequest(decision.id, decision.note)
+      if (decision.action === 'decline')
+        return s.declineCorrectionRequest(decision.id, decision.note)
+      return s.cancelCorrectionRequest(decision.id)
+    },
+    onSettled: refresh,
   })
 }

@@ -6,7 +6,7 @@ import { useTeamLeadDashboard } from '../api/use-dashboards'
 import { LiveTeamAttendance } from '../components/live-team-attendance'
 import { DashboardHeader } from '../components/dashboard-header'
 import { TeamMemberList } from '../components/dashboard-lists'
-import { LiveApprovalTasks } from '../components/live-leave'
+import { LiveApprovalTasks, LiveOnLeaveToday } from '../components/live-leave'
 import { DashboardQueryView } from '../components/dashboard-query-view'
 
 export function TeamLeadDashboardPage({ service }: { service?: DashboardService }) {
@@ -20,9 +20,12 @@ export function TeamLeadDashboardPage({ service }: { service?: DashboardService 
             <SectionCard title="Team attendance" description="Today">
               <LiveTeamAttendance />
             </SectionCard>
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-6 lg:grid-cols-3">
               <SectionCard title="Leave reviews" description="Add a comment or recommendation">
                 <LiveApprovalTasks emptyText="No leave requests are waiting for your review." />
+              </SectionCard>
+              <SectionCard title="On leave today" description="Approved leave">
+                <LiveOnLeaveToday />
               </SectionCard>
               <SectionCard title="Team overview" description={`${data.team.length} people`}>
                 <TeamMemberList members={data.team} />

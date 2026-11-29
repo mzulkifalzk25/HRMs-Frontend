@@ -7,6 +7,7 @@ import {
   attendanceDate,
   classifyCheckIn,
   classifyCheckOut,
+  overtimeMs,
   workingDurationMs,
 } from '@/features/attendance/lib/policy'
 import type {
@@ -15,8 +16,16 @@ import type {
   AttendanceSummary,
   CorrectionEntry,
   CorrectionInput,
+  CorrectionRequest,
+  CorrectionRequestInput,
+  CorrectionRequestQuery,
   TodayAttendance,
 } from '@/features/attendance/schemas/attendance.schema'
+import {
+  canDecideCorrection,
+  correctionDeciderIds,
+  isRequestableDate,
+} from '@/features/attendance/lib/correction-requests'
 import { remindersDue, type DueReminder } from '@/features/notifications/lib/reminder-rules'
 import { CORRECTION_REASON_MIN_LENGTH } from '@/features/attendance/schemas/attendance.schema'
 import {
@@ -33,9 +42,10 @@ import { mockHrStore, type HrStore } from './hr-store'
 import { mockAuditStore } from './audit-store'
 import { mockLeaveStore } from './leave-store'
 import { mockNotificationStore } from './notification-store'
-import { getMockViewer } from './mock-session'
+import { getMockViewer, type MockViewer } from './mock-session'
 
-const HISTORY_DAYS = 30
+/** About two and a half months of history (weekdays only), so reports and trends have depth. */
+const HISTORY_DAYS = 75
 /** Demo login accounts start each day not checked in, so the check-in flow can be tried. */
 const DEMO_ACCOUNT = /^u-/
 
@@ -63,6 +73,11 @@ const err = (
 /** Approved leave lookup (the leave backend), used for the "on leave" count. */
 type LeaveLookup = { isOnLeave(employeeId: string, date: string): boolean }
 
+/** A correction request as the backend keeps it (decider ids are not sent to clients). */
+type StoredRequest = Omit<CorrectionRequest, 'deciderNames' | 'allowedActions'> & {
+  deciderIds: string[]
+}
+
 export function createAttendanceStore(
   options: { hr?: HrStore; now?: () => Date; leave?: LeaveLookup } = {},
 ) {
@@ -71,6 +86,7 @@ export function createAttendanceStore(
   const now = options.now ?? (() => new Date())
   let records = new Map<string, AttendanceRecord>()
   let corrections: CorrectionEntry[] = []
+  let requests: StoredRequest[] = []
   let counter = 0
 
   function build(
@@ -91,6 +107,7 @@ export function createAttendanceStore(
       checkInStatus: checkInAt ? classifyCheckIn(checkInAt) : null,
       checkOutStatus: checkOutAt ? classifyCheckOut(checkOutAt) : null,
       durationMs: workingDurationMs(checkInAt, checkOutAt),
+      overtimeMs: overtimeMs(checkOutAt),
       corrected,
     }
   }
@@ -98,6 +115,7 @@ export function createAttendanceStore(
   function seed() {
     records = new Map()
     corrections = []
+    requests = []
     counter = 0
     const today = appDateKey(now())
     const nowMs = now().getTime()
@@ -150,8 +168,124 @@ export function createAttendanceStore(
     return records.get(`att-${employeeId}-${todayKey()}`) ?? null
   }
 
+  /** Validates and applies new times to a day (creating the record if missing), with audit. */
+  function applyCorrection(
+    employeeId: string,
+    date: string,
+    input: CorrectionInput,
+    actorId: string,
+  ): AttendanceRecord {
+    const id = `att-${employeeId}-${date}`
+    const current = records.get(id) ?? null
+    const errors: Record<string, string[]> = {}
+    if (input.reason.trim().length < CORRECTION_REASON_MIN_LENGTH)
+      errors.reason = ['Give a reason for this correction.']
+    if (!input.checkInAt && input.checkOutAt)
+      errors.checkInAt = ['A check-out needs a check-in time.']
+    for (const [field, value] of [
+      ['checkInAt', input.checkInAt],
+      ['checkOutAt', input.checkOutAt],
+    ] as const) {
+      if (value && attendanceDate(value) !== date)
+        errors[field] = ['The time must be on the same day as the record.']
+    }
+    if (
+      input.checkInAt &&
+      input.checkOutAt &&
+      new Date(input.checkOutAt) <= new Date(input.checkInAt)
+    ) {
+      errors.checkOutAt = ['Check-out must be after check-in.']
+    }
+    if (Object.keys(errors).length > 0)
+      throw err(400, 'validation_error', 'Some fields are not valid.', errors)
+    const person = personOf(employeeId)
+    const actor = personOf(actorId)
+    if (!person) throw err(404, 'not_found', 'The requested item was not found.')
+    const updated = build(person, date, input.checkInAt, input.checkOutAt, true)
+    records.set(id, updated)
+    counter += 1
+    const t = (iso: string | null) => (iso ? formatAppTime(iso, { seconds: true }) : 'none')
+    mockAuditStore.record({
+      actorId,
+      actorName: actor?.name ?? 'HR',
+      action: 'corrected',
+      entity: 'attendance',
+      entityId: id,
+      entityLabel: `${person.name}, ${date}`,
+      reason: input.reason.trim(),
+      before: {
+        'Check-in': t(current?.checkInAt ?? null),
+        'Check-out': t(current?.checkOutAt ?? null),
+      },
+      after: { 'Check-in': t(updated.checkInAt), 'Check-out': t(updated.checkOutAt) },
+    })
+    corrections.unshift({
+      id: `cor-${counter}`,
+      recordId: id,
+      actorName: actor?.name ?? 'HR',
+      at: toAppIsoString(now()),
+      reason: input.reason.trim(),
+      before: { checkInAt: current?.checkInAt ?? null, checkOutAt: current?.checkOutAt ?? null },
+      after: { checkInAt: updated.checkInAt, checkOutAt: updated.checkOutAt },
+    })
+    return updated
+  }
+
+  const nameOfPerson = (id: string) => personOf(id)?.name ?? 'Unknown'
+
+  function publicRequest(r: StoredRequest, v: MockViewer): CorrectionRequest {
+    const { deciderIds, ...rest } = r
+    const allowedActions: CorrectionRequest['allowedActions'] = []
+    if (canDecideCorrection(v, r)) allowedActions.push('approve', 'decline')
+    if (r.status === 'pending' && r.employeeId === v.id) allowedActions.push('cancel')
+    return {
+      ...rest,
+      current: { ...r.current },
+      requested: { ...r.requested },
+      deciderNames: deciderIds.map(nameOfPerson),
+      allowedActions,
+    }
+  }
+
+  function findRequest(id: string) {
+    const v = viewer()
+    const r = requests.find((x) => x.id === id)
+    const visible =
+      r && (r.employeeId === v.id || v.role === 'hr_admin' || r.deciderIds.includes(v.id))
+    if (!r || !visible) throw err(404, 'not_found', 'The requested item was not found.')
+    return { r, v }
+  }
+
+  function notifyPeople(
+    recipientIds: readonly string[],
+    input: { type: 'approval_required' | 'correction_decided'; title: string; body: string },
+    actorId: string,
+  ) {
+    for (const recipientId of recipientIds) {
+      if (recipientId === actorId) continue // nobody is notified of their own action (D-094)
+      mockNotificationStore.notify({
+        recipientId,
+        ...input,
+        link: '/attendance/corrections',
+        actorName: nameOfPerson(actorId),
+      })
+    }
+  }
+
   return {
     reset: seed,
+    snapshot: () => ({ records: [...records.values()], corrections, requests, counter }),
+    restore(state: {
+      records: AttendanceRecord[]
+      corrections: CorrectionEntry[]
+      requests: StoredRequest[]
+      counter: number
+    }) {
+      records = new Map(state.records.map((r) => [r.id, r]))
+      corrections = state.corrections
+      requests = state.requests
+      counter = state.counter
+    },
 
     /** Historical attendance import (P7, mock backend only). */
     hasRecord(employeeId: string, date: string): boolean {
@@ -283,55 +417,138 @@ export function createAttendanceStore(
         throw err(403, 'forbidden', 'You do not have permission to do this.')
       const current = records.get(id)
       if (!current) throw err(404, 'not_found', 'The requested item was not found.')
+      return applyCorrection(current.employeeId, current.date, input, v.id)
+    },
+
+    // Correction requests (provisional D-099) ------------------------------------------------
+
+    listRequests(query: CorrectionRequestQuery): Page<CorrectionRequest> {
+      const v = viewer()
+      let rows = requests.filter((r) =>
+        query.scope === 'mine'
+          ? r.employeeId === v.id
+          : r.employeeId !== v.id && (v.role === 'hr_admin' || r.deciderIds.includes(v.id)),
+      )
+      if (query.status) rows = rows.filter((r) => r.status === query.status)
+      rows = [...rows].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
+      const start = (query.page - 1) * query.pageSize
+      return {
+        count: rows.length,
+        next: start + query.pageSize < rows.length ? `?page=${query.page + 1}` : null,
+        previous: query.page > 1 ? `?page=${query.page - 1}` : null,
+        results: rows.slice(start, start + query.pageSize).map((r) => publicRequest(r, v)),
+      }
+    },
+
+    requestCorrection(input: CorrectionRequestInput): CorrectionRequest {
+      const v = viewer()
+      const person = personOf(v.id)
+      if (!person) throw err(404, 'not_found', 'Your employee record was not found.')
       const errors: Record<string, string[]> = {}
+      if (!isRequestableDate(input.date, todayKey()))
+        errors.date = ['Pick today or an earlier day.']
       if (input.reason.trim().length < CORRECTION_REASON_MIN_LENGTH)
-        errors.reason = ['Give a reason for this correction.']
-      if (!input.checkInAt && input.checkOutAt)
-        errors.checkInAt = ['A check-out needs a check-in time.']
+        errors.reason = ['Explain what happened (at least 5 characters).']
       for (const [field, value] of [
         ['checkInAt', input.checkInAt],
         ['checkOutAt', input.checkOutAt],
       ] as const) {
-        if (value && attendanceDate(value) !== current.date)
-          errors[field] = ['The time must be on the same day as the record.']
+        if (value && attendanceDate(value) !== input.date)
+          errors[field] = ['The time must be on the chosen day.']
       }
-      if (
-        input.checkInAt &&
-        input.checkOutAt &&
-        new Date(input.checkOutAt) <= new Date(input.checkInAt)
-      ) {
+      if (input.checkOutAt && new Date(input.checkOutAt) <= new Date(input.checkInAt))
         errors.checkOutAt = ['Check-out must be after check-in.']
-      }
       if (Object.keys(errors).length > 0)
         throw err(400, 'validation_error', 'Some fields are not valid.', errors)
-      const person = personOf(current.employeeId)
-      const actor = personOf(v.id)
-      if (!person) throw err(404, 'not_found', 'The requested item was not found.')
-      const updated = build(person, current.date, input.checkInAt, input.checkOutAt, true)
-      records.set(id, updated)
+      if (
+        requests.some(
+          (r) => r.employeeId === v.id && r.date === input.date && r.status === 'pending',
+        )
+      ) {
+        throw err(409, 'duplicate_request', 'You already have a pending request for this day.')
+      }
+      const deciderIds = correctionDeciderIds(v.id, hr.leaveOrg().people)
+      if (deciderIds.length === 0)
+        throw err(409, 'no_decider', 'Nobody can review this request yet. Contact HR.')
+      const current = records.get(`att-${v.id}-${input.date}`) ?? null
       counter += 1
-      const t = (iso: string | null) => (iso ? formatAppTime(iso, { seconds: true }) : 'none')
-      mockAuditStore.record({
-        actorId: v.id,
-        actorName: actor?.name ?? 'HR',
-        action: 'corrected',
-        entity: 'attendance',
-        entityId: id,
-        entityLabel: `${person.name}, ${current.date}`,
+      const stored: StoredRequest = {
+        id: `acr-${counter}`,
+        employeeId: v.id,
+        employeeName: person.name,
+        date: input.date,
+        current: { checkInAt: current?.checkInAt ?? null, checkOutAt: current?.checkOutAt ?? null },
+        requested: { checkInAt: input.checkInAt, checkOutAt: input.checkOutAt },
         reason: input.reason.trim(),
-        before: { 'Check-in': t(current.checkInAt), 'Check-out': t(current.checkOutAt) },
-        after: { 'Check-in': t(updated.checkInAt), 'Check-out': t(updated.checkOutAt) },
-      })
-      corrections.unshift({
-        id: `cor-${counter}`,
-        recordId: id,
-        actorName: actor?.name ?? 'HR',
-        at: toAppIsoString(now()),
-        reason: input.reason.trim(),
-        before: { checkInAt: current.checkInAt, checkOutAt: current.checkOutAt },
-        after: { checkInAt: updated.checkInAt, checkOutAt: updated.checkOutAt },
-      })
-      return updated
+        status: 'pending',
+        submittedAt: toAppIsoString(now()),
+        deciderIds,
+        decidedAt: null,
+        decidedByName: null,
+        decisionNote: null,
+      }
+      requests.push(stored)
+      notifyPeople(
+        deciderIds,
+        {
+          type: 'approval_required',
+          title: `${person.name} asks for an attendance correction`,
+          body: `For ${input.date}: ${stored.reason}`,
+        },
+        v.id,
+      )
+      return publicRequest(stored, v)
+    },
+
+    decideRequest(id: string, decision: 'approve' | 'decline', note?: string): CorrectionRequest {
+      const { r, v } = findRequest(id)
+      if (r.status !== 'pending')
+        throw err(409, 'already_decided', 'This request has already been decided.')
+      if (!canDecideCorrection(v, r))
+        throw err(403, 'forbidden', 'You do not have permission to do this.')
+      const text = note?.trim() ?? ''
+      if (decision === 'decline' && text.length < CORRECTION_REASON_MIN_LENGTH)
+        throw err(400, 'validation_error', 'Some fields are not valid.', {
+          note: ['Give a reason for declining (at least 5 characters).'],
+        })
+      if (decision === 'approve') {
+        applyCorrection(
+          r.employeeId,
+          r.date,
+          {
+            checkInAt: r.requested.checkInAt,
+            checkOutAt: r.requested.checkOutAt,
+            reason: `Correction request approved: ${r.reason}`,
+          },
+          v.id,
+        )
+      }
+      r.status = decision === 'approve' ? 'approved' : 'declined'
+      r.decidedAt = toAppIsoString(now())
+      r.decidedByName = nameOfPerson(v.id)
+      r.decisionNote = text || null
+      notifyPeople(
+        [r.employeeId],
+        {
+          type: 'correction_decided',
+          title: `Your attendance correction for ${r.date} was ${r.status}`,
+          body: r.decisionNote ?? '',
+        },
+        v.id,
+      )
+      return publicRequest(r, v)
+    },
+
+    cancelRequest(id: string): CorrectionRequest {
+      const { r, v } = findRequest(id)
+      if (r.employeeId !== v.id)
+        throw err(403, 'forbidden', 'You do not have permission to do this.')
+      if (r.status !== 'pending')
+        throw err(409, 'already_decided', 'This request has already been decided.')
+      r.status = 'cancelled'
+      r.decidedAt = toAppIsoString(now())
+      r.decidedByName = nameOfPerson(v.id)
+      return publicRequest(r, v)
     },
 
     /** Visible to anyone who may see the record (provisional; audit visibility is Q-AUD-01). */

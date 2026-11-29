@@ -16,6 +16,7 @@ export function attendanceToCsv(records: readonly AttendanceRecord[], today: str
       'Check-in (Pakistan time)',
       'Check-out (Pakistan time)',
       'Worked',
+      'Overtime (after 6:00 PM)',
       'Check-in status',
       'Session',
       'Corrected',
@@ -29,6 +30,7 @@ export function attendanceToCsv(records: readonly AttendanceRecord[], today: str
       r.checkInAt ? formatAppTime(r.checkInAt, { seconds: true }) : '',
       r.checkOutAt ? formatAppTime(r.checkOutAt, { seconds: true }) : '',
       r.durationMs != null ? formatDuration(r.durationMs) : '',
+      r.overtimeMs != null ? formatDuration(r.overtimeMs) : '',
       r.checkInStatus ? CHECK_IN_LABELS[r.checkInStatus] : '',
       {
         not_checked_in: 'No check-in',

@@ -229,6 +229,23 @@ export function createNotificationStore(options: { hr?: HrStore; now?: () => Dat
 
   return {
     reset: seed,
+    snapshot: () => ({
+      notifications,
+      announcements,
+      preferences: [...preferences.entries()],
+      counter,
+    }),
+    restore(state: {
+      notifications: Stored[]
+      announcements: StoredAnnouncement[]
+      preferences: Array<[string, NotificationPreferences['muted']]>
+      counter: number
+    }) {
+      notifications = state.notifications
+      announcements = state.announcements
+      preferences = new Map(state.preferences)
+      counter = state.counter
+    },
     notify,
     setReminderSource(source: ReminderSource | null) {
       reminderSource = source

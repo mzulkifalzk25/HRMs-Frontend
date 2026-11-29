@@ -19,8 +19,9 @@ type Props = {
   records: AttendanceRecord[]
   today: string
   showEmployee?: boolean
-  /** HR actions; omitted for everyone else. */
+  /** HR correction, or an employee's correction request (with `correctLabel`). */
   onCorrect?: (record: AttendanceRecord) => void
+  correctLabel?: string
   onHistory?: (record: AttendanceRecord) => void
   caption: string
 }
@@ -32,6 +33,7 @@ export function AttendanceRecordList({
   today,
   showEmployee = false,
   onCorrect,
+  correctLabel = 'Correct',
   onHistory,
   caption,
 }: Props) {
@@ -43,10 +45,10 @@ export function AttendanceRecordList({
             size="sm"
             variant="outline"
             onClick={() => onCorrect(record)}
-            aria-label={`Correct ${showEmployee ? `${record.employeeName}, ` : ''}${formatDateKey(record.date)}`}
+            aria-label={`${correctLabel} ${showEmployee ? `${record.employeeName}, ` : ''}${formatDateKey(record.date)}`}
           >
             <Pencil aria-hidden="true" />
-            Correct
+            {correctLabel}
           </Button>
         ) : null}
         {onHistory && record.corrected ? (

@@ -12,13 +12,13 @@
 
 | Field | Value |
 |---|---|
-| Overall state | Phases 1–8 implemented in mock mode (frontend MVP feature set). Phase 8 uncommitted, awaiting approval. 641 tests; all checks pass. Phase 9 and section H deferred. |
-| Current phase | Phase 8 complete (uncommitted); MVP acceptance review done (see section G). |
-| Current task | User approval to commit/push Phase 8; user decides next step (D-095) |
-| Next task | User decision: remaining gaps (section H, Phase 9) |
-| Branch | `phase-8-reports-settings-audit` (from `dev-main` @ `3ee68a4`, local only). Phases 1–7 merged (PRs #1–#7). |
-| Last known commits | `main`: `4c7560c`, `3ffa6c8`, `d0fc183`, `96c69c7`, `b25a165`, `0c67b6f` (ahead of `origin/main` by 4, not pushed). `phase-1-foundation`: `3c73b5d` feat: toolchain; `0001379` docs: progress + commit convention; `451be26` docs: chore type (local only, no upstream). |
-| Working tree | Phase 8 changes uncommitted. Verify with `git status`. |
+| Overall state | Phases 1–8 merged into `dev-main`; completion work on `feat/frontend-completion` (2026-11-29): mock persistence, attendance correction requests, overtime, holidays page, on-leave panels, directory export, Playwright E2E. 665 unit/component tests and 22 E2E tests pass; build passes. |
+| Current phase | Frontend completion (feature checklist: `docs/IMPLEMENTATION_STATUS.md`). |
+| Current task | User review of `feat/frontend-completion` (committed locally, not pushed). |
+| Next task | User decision: push/PR the branch; remaining Phase 9 hardening (see section H). |
+| Branch | `feat/frontend-completion` (from `backend-api-spec` @ `4388217`, local only, not pushed). |
+| Last known commits | See `git log --oneline dev-main..feat/frontend-completion`. |
+| Working tree | Clean after the last docs commit. Verify with `git status`. |
 | Mock mode | Implemented: all services run on in-memory mocks (`VITE_USE_MOCK_API=true`), "Mock data" badge in the top bar |
 | Backend | Out of scope for this work: the user builds it independently after the frontend (D-080). Everything runs in mock mode. Do not inspect or plan backend code or folders. |
 
@@ -38,8 +38,9 @@
 
 Update this section at the end of every session.
 
-- Follow `CLAUDE.md` §2 and §9: check `gh pr list --base dev-main`. Phase 7 starts only after the user has merged the Phase 6 PR: update `dev-main`, create `phase-7-imports`, publish it. Check that the PR's last commit is in `dev-main` (Phase 5's last commit was merged late and had to be cherry-picked).
-- Ask about the open import questions (Q-IMP-*) before building those rules. Imports must never silently overwrite data (D-071).
+- `feat/frontend-completion` is local only: ask the user whether to push it and open a PR (it is based on `backend-api-spec`, which holds the API spec commit `4388217`).
+- New provisional rules to confirm with the user: D-098 (mock persistence), D-099 (correction requests), D-100 (overtime, Q-ATT-08), D-102.
+- E2E: `pnpm test:e2e` (Playwright, system Chrome, real clock; D-101).
 - **Small commits (D-092):** commit and push after each small task step, 20–30 commits per phase; per commit run typecheck, lint, format check and the touched tests; full checks at the end of the phase.
 - Patterns: pure rules in `features/*/lib`, mock backends in `services/mock/*` run the same functions; registry-reachable modules import other features' pure modules directly, never their `index.ts`. Cross-store events: the notification store receives events from the leave store; the attendance store registers itself as the reminder source (avoids import cycles).
 - Testing: setup resets the HR, notification, leave and attendance stores (notification first), the viewer and `onlineManager`. Freeze the clock with `vi.useFakeTimers({ toFake: ['Date'] })` + `vi.setSystemTime` and reseed the stores; reminders depend on the time of day. Radix menus/dialogs hide the rest of the page while open. Accessible names drop the space before `sr-only` text. Run long suites with `timeout` and `--testTimeout`.
@@ -587,7 +588,7 @@ Premium enterprise SaaS look: modern, clean, light theme, neutral backgrounds, b
 #### Testing and quality
 - [ ] **P9-T01** Coverage review: all pure policy modules (attendance, leave, routing, workflow, hierarchy) have thorough unit tests; document coverage numbers actually measured.
 - [ ] **P9-T02** Integration tests for critical flows per role (login → dashboard; check-in/out; leave apply → approve; import dry run).
-- [ ] **P9-T03** End-to-end tests (tool choice recorded in DECISIONS) for the critical flows in mock mode.
+- [x] **P9-T03** End-to-end tests (tool choice recorded in DECISIONS) for the critical flows in mock mode. (Playwright, D-101: login per role, guards, clock in/out, correction request → approval, leave apply → approve → balance, HR create/edit employee, reload persistence, mobile navigation; 22 tests pass, 2026-11-29.)
 - [ ] **P9-T04** Accessibility audit (keyboard navigation, focus management, contrast, labels, landmarks, screen-reader checks on key pages).
 - [ ] **P9-T05** Responsive review (mobile navigation, mobile tables) at defined breakpoints.
 - [ ] **P9-T06** Performance review: bundle analysis, route-level code splitting, large-table and org-chart behavior.
@@ -682,6 +683,16 @@ Append entries; do not rewrite history.
 | 2026-11-25 | P1-T07 | `package.json`, `pnpm-lock.yaml`, `src/App.tsx`, `src/index.css`, `src/lib/utils.test.ts`, `tsconfig.json`, `CLAUDE.md` | modified | Prettier dep + scripts; formatting (wrapping only); command list |
 | 2026-11-25 | P1-T04 | `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, `src/index.css`, `src/App.tsx`, `.oxlintrc.json`, `CLAUDE.md` | modified | Deps; root paths; CSS imports + radius/heading tokens (colour tokens unchanged); preview uses Button + Lucide; lint override for `src/components/ui/**`; §7 commands corrected |
 | 2026-11-25 | Doc integration | `CLAUDE.md` | rewritten | Supplied file was an exact duplicate of `DECISIONS.md` (content preserved in `docs/DECISIONS.md` and in commit `d0fc183`); replaced with Claude Code session instructions |
+| 2026-11-29 | Completion | `docs/IMPLEMENTATION_STATUS.md` | created | Gap analysis and final checklist |
+| 2026-11-29 | Completion | `src/services/mock/persistence.ts` (+test), all `src/services/mock/*-store.ts`, `auth.mock.ts`, `registry.ts`, `app/layouts/shell/user-menu.tsx` | created/modified | localStorage persistence, snapshot/restore, switch user, reset demo data (D-098) |
+| 2026-11-29 | Completion | `attendance-store.ts`, `leave-store.ts`, `settings-store.ts`, `import-store.ts` and 4 tests | modified | Larger seed (75 days, more leave, holidays) |
+| 2026-11-29 | Completion | `features/attendance/lib/correction-requests.ts` (+test), `schemas`, `api/*`, `components/request-correction-dialog.tsx`, `pages/correction-requests-page.tsx` (+test), `my-attendance-page.tsx`, `attendance-record-list.tsx`, notification type, routes, navigation | created/modified | Correction requests (D-099) |
+| 2026-11-29 | Completion | `features/attendance/lib/policy.ts` (+test), badges, export, schema, store | modified | Overtime (D-100) |
+| 2026-11-29 | Completion | `features/dashboard/components/live-leave.tsx`, 5 dashboard pages | modified | On leave today panels; live headcount on HR dashboard |
+| 2026-11-29 | Completion | `features/settings/pages/holidays-page.tsx`, routes, navigation | created/modified | Holidays page |
+| 2026-11-29 | Completion | `features/employees/lib/employee-export.ts` (+test), directory page | created/modified | Directory CSV export |
+| 2026-11-29 | Completion | `playwright.config.ts`, `e2e/*.ts`, `package.json`, `pnpm-lock.yaml`, `tsconfig.node.json`, `.gitignore`, `.prettierignore` | created/modified | Playwright E2E (D-101); `.gitignore`/`.prettierignore` append only |
+| 2026-11-29 | Completion | `docs/API_INTEGRATION.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `README.md`, this plan | modified | Contract changelog (section T), D-098…D-102, Q-ATT-08 |
 
 ## F. VERIFICATION LOG
 
@@ -783,6 +794,11 @@ Record real command outputs only. Never invent results.
 | 2026-11-26 | Phase 8: typecheck, lint, format check, focused tests (reports calc, audit/settings/report stores, page workflows: 15), whole suite, TZ=UTC and America/Los_Angeles runs, `build`, dev-server curl of /reports /settings /audit | All pass; 54 files / 641 tests (also in both TZ runs); main chunk 480.45 kB; reports chunk 40.67 kB | P8 + MVP review |
 | 2026-11-25 | `vite --port 5179` + `curl /` | Served `<title>FormbaxHR</title>`; server stopped afterwards | Dev server smoke test |
 | 2026-11-25 | Markdown link check + ID cross-reference (grep) | 2 relative links in `CLAUDE.md` resolve; all Q-/D- IDs referenced in the plan and `CLAUDE.md` are defined in `DECISIONS.md`; all 10 phases have Objectives, Dependencies, Status, Required tests, Acceptance criteria, Deliverables | No application code exists yet; no build/test checks possible |
+| 2026-11-29 | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | all exit 0 | Completion branch, final run |
+| 2026-11-29 | `pnpm test` | 58 files, 665 tests passed | Baseline at session start: 54 files, 641 tests |
+| 2026-11-29 | `pnpm test:timezones` | 665 passed under UTC, America/Los_Angeles and Asia/Karachi | One load-timing flake found first and fixed (longer `findBy` timeout) |
+| 2026-11-29 | `pnpm build` | succeeded; main chunk 481.38 kB (149.64 kB gzip) | |
+| 2026-11-29 | `pnpm test:e2e` | 22 passed (twice in a row) | Playwright 1.65.1, system Chrome, mock mode |
 
 ## G. SESSION HISTORY
 
@@ -806,11 +822,12 @@ Record real command outputs only. Never invent results.
 | 2026-11-26 | Phase 6 implemented and verified in small commits: user answered the notification questions (D-093); pure recipient/text/reminder/announcement rules; mock notification backend fed by leave events and attendance reminders; notification center, history with filters and preferences, announcements with HR publishing and archiving; live dashboard notifications | P6-T01…T10 | None new; manual browser checks pending | Phase 7 after PR merge |
 | 2026-11-26 | Feature-first strategy adopted (D-095); Phase 7 Excel imports built with provisional rules (D-096) | P7-T01…T13 | Q-IMP-01…05 provisional | Commit approval, then Phase 8 |
 | 2026-11-26 | Phase 8 reports, settings and audit built; MVP acceptance review: MVP READY WITH LIMITATIONS (mock only, no browser check) | P8-T01…T20 | Q-REP-01, Q-SET-01/02, Q-AUD-01 provisional (D-097) | User decides next |
+| 2026-11-29 | Frontend completion on `feat/frontend-completion`: gap analysis, mock persistence, correction requests, overtime, holidays page, on-leave panels, directory export, larger seed, Playwright E2E, API changelog | P9-T03 | Q-ATT-08 new; D-098…D-102 provisional | User review; push/PR decision |
 
 ## H. DEFERRED WORK (D-095, after all main features)
 
 Kept, not deleted; picked up once Phases 7–8 are complete:
-- Exhaustive unit/component coverage and end-to-end suites (P9).
+- Exhaustive unit/component coverage (P9). The core E2E suite exists (P9-T03, D-101).
 - Detailed accessibility audit, responsive refinements, UI polish and micro-interactions.
 - Bundle and performance optimization (R-022, P9-T06), including loading mock modules only in mock mode.
 - Backend specification and full API documentation (P9-T12, P9-T13).

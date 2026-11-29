@@ -238,7 +238,7 @@ describe('dashboard details', () => {
     const link = await within(inbox).findByRole('link', { name: /Hamza Kareem · Annual leave/ })
     expect(link.getAttribute('href')).toMatch(/^\/leave\/requests\//)
     const team = screen.getByRole('region', { name: 'Team leave requests' })
-    expect(await within(team).findByText(/Mariam Siddiq · Annual leave/)).toBeInTheDocument()
+    expect(await within(team).findByText(/Ayesha Noor · Casual leave/)).toBeInTheDocument()
   })
 
   it('Employee dashboard notifications come from the notification service (Phase 6)', async () => {

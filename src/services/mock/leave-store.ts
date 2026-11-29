@@ -118,6 +118,19 @@ const SEED_REQUESTS: SeedRequest[] = [
   ['e-107', 'medical_sick', 2, 1, 'pending'],
   ['e-110', 'casual', -8, 1, 'approved', 'e-109'],
   ['u-tl-001', 'annual', 10, 2, 'pending'],
+  ['e-106', 'casual', 0, 2, 'approved', 'e-104', 'Covered by the backend team.'],
+  ['e-107', 'annual', -35, 3, 'approved', 'u-mgr-001'],
+  ['e-113', 'casual', -28, 1, 'approved', 'e-112'],
+  ['e-101', 'medical_sick', -15, 1, 'approved', 'u-mgr-001'],
+  [
+    'e-111',
+    'annual',
+    -45,
+    2,
+    'declined',
+    'u-hr-001',
+    'Quarter-end audit week; please pick other dates.',
+  ],
 ]
 
 const REASONS: Record<LeaveType, string> = {
@@ -601,6 +614,10 @@ export function createLeaveStore(
 
   return {
     reset: seed,
+    snapshot: () => ({ requests, ledger, counter }),
+    restore(state: { requests: StoredRequest[]; ledger: LedgerEntry[]; counter: number }) {
+      ;({ requests, ledger, counter } = state)
+    },
 
     // --- Imports (P7, D-096; mock backend only) ---------------------------------------------
     hasOverlap(employeeId: string, startDate: string, endDate: string): boolean {
