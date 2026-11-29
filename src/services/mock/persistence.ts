@@ -13,7 +13,7 @@ import { mockSettingsStore } from './settings-store'
 export const MOCK_DB_KEY = 'formbaxhr.mock-db'
 export const MOCK_SESSION_KEY = 'formbaxhr.mock-session'
 /** Bump when a store's snapshot shape changes; older saves are discarded and the seed is used. */
-const VERSION = 2
+const VERSION = 3
 
 type Snapshot = {
   version: number

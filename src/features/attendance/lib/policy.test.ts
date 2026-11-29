@@ -10,6 +10,7 @@ import {
   formatDuration,
   lateThresholdMs,
   sessionState,
+  overtimeMs,
   workingDurationMs,
 } from './policy'
 
@@ -124,5 +125,16 @@ describe('formatDuration', () => {
     expect(formatDuration(((8 * 60 + 5) * 60 + 30) * 1000)).toBe('8h 05m 30s')
     expect(formatDuration(59_999)).toBe('0h 00m 59s')
     expect(formatDuration(0)).toBe('0h 00m 00s')
+  })
+})
+
+describe('overtimeMs (tracking only, provisional D-100)', () => {
+  it('counts only time after the official 18:00 checkout, in Karachi time', () => {
+    expect(overtimeMs(null)).toBeNull()
+    expect(overtimeMs('2026-11-25T17:59:59+05:00')).toBe(0)
+    expect(overtimeMs('2026-11-25T18:00:00+05:00')).toBe(0)
+    expect(overtimeMs('2026-11-25T18:00:01+05:00')).toBe(1000)
+    // Same instant written in UTC: 13:42Z = 18:42 PKT.
+    expect(overtimeMs('2026-11-25T13:42:00Z')).toBe(42 * 60_000)
   })
 })

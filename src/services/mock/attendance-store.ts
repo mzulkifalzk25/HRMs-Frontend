@@ -7,6 +7,7 @@ import {
   attendanceDate,
   classifyCheckIn,
   classifyCheckOut,
+  overtimeMs,
   workingDurationMs,
 } from '@/features/attendance/lib/policy'
 import type {
@@ -106,6 +107,7 @@ export function createAttendanceStore(
       checkInStatus: checkInAt ? classifyCheckIn(checkInAt) : null,
       checkOutStatus: checkOutAt ? classifyCheckOut(checkOutAt) : null,
       durationMs: workingDurationMs(checkInAt, checkOutAt),
+      overtimeMs: overtimeMs(checkOutAt),
       corrected,
     }
   }

@@ -20,6 +20,8 @@ export const attendanceRecordSchema = z.object({
   checkOutStatus: checkOutStatusSchema.nullable(),
   /** Exact checkout − check-in; null while open. Never rounded, no break deduction. */
   durationMs: z.number().int().nonnegative().nullable(),
+  /** Time after the official 18:00 checkout; null while open. Tracking only (D-100). */
+  overtimeMs: z.number().int().nonnegative().nullable(),
   /** True when HR changed the times; see the correction history. */
   corrected: z.boolean(),
 })
