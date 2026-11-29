@@ -35,7 +35,8 @@ import { mockLeaveStore } from './leave-store'
 import { mockNotificationStore } from './notification-store'
 import { getMockViewer } from './mock-session'
 
-const HISTORY_DAYS = 30
+/** About two and a half months of history (weekdays only), so reports and trends have depth. */
+const HISTORY_DAYS = 75
 /** Demo login accounts start each day not checked in, so the check-in flow can be tried. */
 const DEMO_ACCOUNT = /^u-/
 

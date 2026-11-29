@@ -34,11 +34,11 @@ describe('settings and audit (P8)', () => {
   it('HR adds a holiday and the change appears in the read-only audit log', async () => {
     const { router } = await renderApp('/settings', { signedInAs: 'hr_admin' })
     await userEvent.click(await screen.findByRole('tab', { name: 'Working days and holidays' }))
-    await userEvent.type(screen.getByLabelText('Date'), '2026-12-25')
-    await userEvent.type(screen.getByLabelText('Name'), 'Quaid Day')
+    await userEvent.type(screen.getByLabelText('Date'), '2026-12-31')
+    await userEvent.type(screen.getByLabelText('Name'), 'Year-end closure')
     await userEvent.click(screen.getByRole('button', { name: 'Add holiday' }))
     const list = await screen.findByRole('list', { name: 'Holidays' })
-    expect(within(list).getByText(/Quaid Day/)).toBeInTheDocument()
+    expect(within(list).getByText(/Year-end closure/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'Attendance policy' }))
     expect(screen.getByText(/on time until 9:15 AM inclusive/)).toBeInTheDocument()
 
@@ -48,7 +48,7 @@ describe('settings and audit (P8)', () => {
     expect(within(entries).queryByRole('button', { name: /delete|edit/i })).not.toBeInTheDocument()
     await userEvent.click(within(entries).getByRole('button', { name: /^Details of/ }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText('Quaid Day')).toBeInTheDocument()
+    expect(within(dialog).getByText('Year-end closure')).toBeInTheDocument()
   })
 
   it('settings and audit are HR only', async () => {

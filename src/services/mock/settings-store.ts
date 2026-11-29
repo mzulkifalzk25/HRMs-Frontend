@@ -8,14 +8,34 @@ import type {
   Settings,
 } from '@/features/settings/schemas/settings.schema'
 import { companyFormSchema, holidayFormSchema } from '@/features/settings/schemas/settings.schema'
-import { toAppIsoString } from '@/lib/datetime'
+import { appDateKey, toAppIsoString } from '@/lib/datetime'
 import { ApiError } from '@/services/api'
 import { ANNUAL_LEAVE_ALLOWANCE, LEAVE_TYPE_LABELS, LEAVE_TYPES } from '@/types/hr'
 import { mockAuditStore, type AuditStore } from './audit-store'
 import { mockHrStore } from './hr-store'
 import { getMockViewer } from './mock-session'
 
-const fresh = (): Settings => ({
+/** Fixed-date public holidays seeded for the demo (HR can add or remove them, D-097). */
+const SEED_HOLIDAYS: ReadonlyArray<[monthDay: string, name: string]> = [
+  ['02-05', 'Kashmir Solidarity Day'],
+  ['03-23', 'Pakistan Day'],
+  ['05-01', 'Labour Day'],
+  ['08-14', 'Independence Day'],
+  ['11-09', 'Iqbal Day'],
+  ['12-25', 'Quaid-e-Azam Day'],
+]
+
+function seedHolidays(year: number): Holiday[] {
+  return [year, year + 1].flatMap((y) =>
+    SEED_HOLIDAYS.map(([monthDay, name]) => ({
+      id: `hol-${y}-${monthDay}`,
+      date: `${y}-${monthDay}`,
+      name,
+    })),
+  )
+}
+
+const fresh = (year: number): Settings => ({
   company: {
     companyName: 'Formbax (demo company)',
     legalName: 'Formbax Demo (Private) Limited',
@@ -26,7 +46,7 @@ const fresh = (): Settings => ({
   },
   defaultAllocation: { ...ANNUAL_LEAVE_ALLOWANCE },
   approvals: { decisionRule: 'any', reviewRequired: false },
-  holidays: [],
+  holidays: seedHolidays(year),
   updatedAt: null,
   updatedByName: null,
 })
@@ -44,7 +64,7 @@ export function createSettingsStore(
 ) {
   const now = options.now ?? (() => new Date())
   const audit = options.audit ?? mockAuditStore
-  let settings = fresh()
+  let settings = fresh(Number(appDateKey(now()).slice(0, 4)))
   let counter = 0
 
   function requireHr() {
@@ -92,7 +112,7 @@ export function createSettingsStore(
 
   return {
     reset() {
-      settings = fresh()
+      settings = fresh(Number(appDateKey(now()).slice(0, 4)))
       counter = 0
     },
     snapshot: () => ({ settings, counter }),

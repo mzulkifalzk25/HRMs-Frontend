@@ -95,9 +95,10 @@ describe('seed data and ledger', () => {
 
   it('knows who is on approved leave today', () => {
     expect(store.isOnLeave('e-102', '2026-11-25')).toBe(true)
+    expect(store.isOnLeave('e-106', '2026-11-25')).toBe(true)
     expect(store.isOnLeave('e-101', '2026-11-25')).toBe(false)
     as('hr_admin')
-    expect(store.summary().onLeaveToday).toBe(1)
+    expect(store.summary().onLeaveToday).toBe(2)
   })
 })
 
