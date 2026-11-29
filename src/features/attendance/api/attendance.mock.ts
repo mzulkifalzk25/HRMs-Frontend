@@ -22,5 +22,11 @@ export function createMockAttendanceService(
     correct: (id, input) => run(() => store.correct(id, input)),
     listCorrections: (id, { signal } = {}) => run(() => store.corrections(id), signal),
     getSummary: ({ signal } = {}) => run(() => store.summary(), signal),
+    listCorrectionRequests: (query, { signal } = {}) =>
+      run(() => store.listRequests(query), signal),
+    requestCorrection: (input) => run(() => store.requestCorrection(input)),
+    approveCorrectionRequest: (id, note) => run(() => store.decideRequest(id, 'approve', note)),
+    declineCorrectionRequest: (id, note) => run(() => store.decideRequest(id, 'decline', note)),
+    cancelCorrectionRequest: (id) => run(() => store.cancelRequest(id)),
   }
 }

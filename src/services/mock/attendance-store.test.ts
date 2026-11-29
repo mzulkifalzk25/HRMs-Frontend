@@ -4,6 +4,7 @@ import {
   attendanceRecordSchema,
   attendanceSummarySchema,
   correctionEntrySchema,
+  correctionRequestSchema,
 } from '@/features/attendance/schemas/attendance.schema'
 import type { Role } from '@/features/authentication/types'
 import { createAttendanceStore, type AttendanceStore } from './attendance-store'
@@ -232,5 +233,89 @@ describe('attendance reminders (P6-T07, D-093)', () => {
     expect(kinds).toContainEqual(
       expect.objectContaining({ kind: 'missing_check_out', date: open.date }),
     )
+  })
+})
+
+describe('correction requests (provisional D-099)', () => {
+  const day = '2026-11-24'
+  const input = {
+    date: day,
+    checkInAt: '2026-11-24T08:55:00+05:00',
+    checkOutAt: '2026-11-24T18:05:00+05:00',
+    reason: 'Forgot to check out after the client call.',
+  }
+  const statusOf = (error: unknown) => (error as { status: number }).status
+  const attempt = (work: () => unknown) => {
+    try {
+      work()
+    } catch (error) {
+      return statusOf(error)
+    }
+    return 200
+  }
+
+  it('employee asks, the manager approves, the record changes and is audited', () => {
+    as('employee')
+    const created = store.requestCorrection(input)
+    correctionRequestSchema.parse(created)
+    expect(created).toMatchObject({ status: 'pending', deciderNames: ['Imran Demo'] })
+    expect(created.allowedActions).toEqual(['cancel'])
+
+    as('manager')
+    const [toReview] = store.listRequests({ scope: 'to_review', page: 1, pageSize: 10 }).results
+    expect(toReview?.allowedActions).toEqual(['approve', 'decline'])
+    const approved = store.decideRequest(created.id, 'approve')
+    expect(approved.status).toBe('approved')
+
+    as('employee')
+    const record = store.mine(day, day)[0]
+    expect(record).toMatchObject({
+      checkInAt: input.checkInAt,
+      checkOutAt: input.checkOutAt,
+      corrected: true,
+    })
+    expect(store.corrections(record?.id ?? '')[0]?.actorName).toBe('Imran Demo')
+  })
+
+  it('creates the record for a day without one (missed punch)', () => {
+    as('employee')
+    const empty = '2026-11-25'
+    expect(store.mine(empty, empty)).toHaveLength(0)
+    const created = store.requestCorrection({
+      ...input,
+      date: empty,
+      checkInAt: '2026-11-25T08:50:00+05:00',
+      checkOutAt: null,
+    })
+    as('hr_admin')
+    store.decideRequest(created.id, 'approve')
+    as('employee')
+    expect(store.mine(empty, empty)[0]?.checkInAt).toBe('2026-11-25T08:50:00+05:00')
+  })
+
+  it('refuses future days, duplicates, self-approval, outsiders and declines without a reason', () => {
+    as('employee')
+    expect(attempt(() => store.requestCorrection({ ...input, date: '2026-11-26' }))).toBe(400)
+    const created = store.requestCorrection(input)
+    expect(attempt(() => store.requestCorrection(input))).toBe(409)
+    expect(attempt(() => store.decideRequest(created.id, 'approve'))).toBe(403)
+    as('senior_pm')
+    expect(attempt(() => store.decideRequest(created.id, 'approve'))).toBe(404)
+    as('manager')
+    expect(attempt(() => store.decideRequest(created.id, 'decline', 'no'))).toBe(400)
+    expect(store.decideRequest(created.id, 'decline', 'Times match the badge log.').status).toBe(
+      'declined',
+    )
+    expect(attempt(() => store.decideRequest(created.id, 'approve'))).toBe(409)
+  })
+
+  it('lets the requester cancel only while pending', () => {
+    as('employee')
+    const created = store.requestCorrection(input)
+    expect(store.cancelRequest(created.id).status).toBe('cancelled')
+    expect(attempt(() => store.cancelRequest(created.id))).toBe(409)
+    expect(
+      store.listRequests({ scope: 'mine', status: 'pending', page: 1, pageSize: 10 }).count,
+    ).toBe(0)
   })
 })

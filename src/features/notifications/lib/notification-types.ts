@@ -6,6 +6,7 @@ export const NOTIFICATION_TYPES = [
   'leave_approved',
   'leave_declined',
   'leave_cancelled',
+  'correction_decided',
   'attendance_reminder',
   'announcement',
 ] as const
@@ -17,6 +18,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   leave_approved: 'Leave approved',
   leave_declined: 'Leave declined',
   leave_cancelled: 'Leave cancelled',
+  correction_decided: 'Attendance correction',
   attendance_reminder: 'Attendance reminder',
   announcement: 'Announcement',
 }

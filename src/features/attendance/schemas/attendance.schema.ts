@@ -146,3 +146,93 @@ export function correctionFormSchema(date: string) {
     }))
 }
 export type CorrectionFormValues = { checkIn: string; checkOut: string; reason: string }
+
+// --- Correction requests (provisional D-099) ---------------------------------------------------
+// An employee asks for their own times to be corrected, e.g. a missed check-in or check-out.
+
+export const CORRECTION_REQUEST_STATUSES = ['pending', 'approved', 'declined', 'cancelled'] as const
+export type CorrectionRequestStatus = (typeof CORRECTION_REQUEST_STATUSES)[number]
+
+export const CORRECTION_REQUEST_STATUS_LABELS: Record<CorrectionRequestStatus, string> = {
+  pending: 'Pending',
+  approved: 'Approved',
+  declined: 'Declined',
+  cancelled: 'Cancelled',
+}
+
+export const correctionRequestSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  employeeName: z.string(),
+  date: dateKeySchema,
+  /** The record's times when the request was made (both null for a day without a record). */
+  current: sessionTimes,
+  requested: sessionTimes,
+  reason: z.string(),
+  status: z.enum(CORRECTION_REQUEST_STATUSES),
+  submittedAt: instantSchema,
+  /** Names of the people asked to decide (manager(s), or HR without a manager). */
+  deciderNames: z.array(z.string()),
+  decidedAt: instantSchema.nullable(),
+  decidedByName: z.string().nullable(),
+  decisionNote: z.string().nullable(),
+  /** What the caller may do now; the backend decides (like leave `allowedActions`). */
+  allowedActions: z.array(z.enum(['approve', 'decline', 'cancel'])),
+})
+export type CorrectionRequest = z.infer<typeof correctionRequestSchema>
+export type CorrectionRequestAction = CorrectionRequest['allowedActions'][number]
+
+export type CorrectionRequestInput = {
+  date: string
+  checkInAt: string
+  checkOutAt: string | null
+  reason: string
+}
+
+export type CorrectionRequestQuery = {
+  /** `mine`: own requests; `to_review`: requests the caller may decide (HR: everyone's). */
+  scope: 'mine' | 'to_review'
+  status?: CorrectionRequestStatus
+  page: number
+  pageSize: number
+}
+
+/** Request form: the day and the times the employee says are right (check-in required). */
+export function correctionRequestFormSchema(today: string) {
+  return z
+    .object({
+      date: dateKeySchema.refine((d) => d <= today, 'Pick today or an earlier day.'),
+      checkIn: time.refine((v) => v !== '', 'Enter the check-in time.'),
+      checkOut: time,
+      reason: z
+        .string()
+        .trim()
+        .min(CORRECTION_REASON_MIN_LENGTH, 'Explain what happened (at least 5 characters).'),
+    })
+    .superRefine((value, ctx) => {
+      if (!value.checkIn || !value.checkOut) return
+      const at = (t: string) =>
+        appWallClockToInstant(value.date, t.length === 5 ? `${t}:00` : t).getTime()
+      if (at(value.checkOut) <= at(value.checkIn)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['checkOut'],
+          message: 'Check-out must be after check-in.',
+        })
+      }
+    })
+    .transform((value): CorrectionRequestInput => ({
+      date: value.date,
+      checkInAt: toAppIsoString(appWallClockToInstant(value.date, value.checkIn)),
+      checkOutAt: value.checkOut
+        ? toAppIsoString(appWallClockToInstant(value.date, value.checkOut))
+        : null,
+      reason: value.reason,
+    }))
+}
+export type CorrectionRequestFormValues = {
+  date: string
+  checkIn: string
+  checkOut: string
+  reason: string
+}
