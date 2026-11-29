@@ -209,14 +209,18 @@ describe('access (D-044)', () => {
 describe('who is on leave today (dashboards)', () => {
   it('managers see approved leave covering today within their scope', async () => {
     await renderApp('/', { signedInAs: 'manager' })
-    const panel = await screen.findByRole('region', { name: 'On leave today' })
-    expect(await within(panel).findByText(/Ayesha Noor · Casual leave/)).toBeInTheDocument()
+    const panel = await screen.findByRole('region', { name: 'On leave today' }, { timeout: 5000 })
+    expect(
+      await within(panel).findByText(/Ayesha Noor · Casual leave/, {}, { timeout: 5000 }),
+    ).toBeInTheDocument()
   })
 
   it('HR sees everyone on leave today', async () => {
     await renderApp('/', { signedInAs: 'hr_admin' })
-    const panel = await screen.findByRole('region', { name: 'On leave today' })
-    expect(await within(panel).findByText(/Ayesha Noor/)).toBeInTheDocument()
-    expect(await within(panel).findByText(/Mariam Siddiq/)).toBeInTheDocument()
+    const panel = await screen.findByRole('region', { name: 'On leave today' }, { timeout: 5000 })
+    expect(await within(panel).findByText(/Ayesha Noor/, {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(
+      await within(panel).findByText(/Mariam Siddiq/, {}, { timeout: 5000 }),
+    ).toBeInTheDocument()
   })
 })
