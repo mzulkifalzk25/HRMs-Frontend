@@ -26,7 +26,11 @@ export function HrDashboardPage({ service }: { service?: DashboardService }) {
         {(data) => (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-              <StatCard label="Total employees" value={data.metrics.totalEmployees} icon={Users} />
+              <StatCard
+                label="Total employees"
+                value={live?.total ?? data.metrics.totalEmployees}
+                icon={Users}
+              />
               <StatCard
                 label="Present today"
                 value={live?.present ?? data.metrics.presentToday}
