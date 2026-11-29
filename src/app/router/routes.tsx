@@ -151,6 +151,10 @@ const ADMIN_PAGES = {
     () => import('@/features/audit/pages/audit-page'),
     (m) => m.AuditPage,
   ),
+  holidays: lazyPage(
+    () => import('@/features/settings/pages/holidays-page'),
+    (m) => m.HolidaysPage,
+  ),
 }
 const ORGANIZATION_PAGES = {
   manage: lazyPage(
@@ -232,6 +236,8 @@ function employeeAndOrganizationRoutes(): RouteObject[] {
         },
       ],
     },
+    // Everyone can read the holiday calendar; HR edits it in Settings (D-097).
+    { path: 'holidays', lazy: ADMIN_PAGES.holidays, handle: crumb('Holidays') },
     {
       path: 'announcements',
       lazy: NOTIFICATION_PAGES.announcements,

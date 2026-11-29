@@ -59,3 +59,20 @@ describe('settings and audit (P8)', () => {
     await waitFor(() => expect(screen.queryByText('Audit entries')).not.toBeInTheDocument())
   })
 })
+
+describe('holiday calendar (everyone, read-only)', () => {
+  it('lists seeded company holidays for employees without edit controls', async () => {
+    await renderApp('/holidays', { signedInAs: 'employee' })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Holidays' })).toBeInTheDocument()
+    expect((await screen.findAllByText('Quaid-e-Azam Day')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: 'Manage holidays' })).toBeNull()
+  })
+
+  it('offers HR a link to manage them', async () => {
+    await renderApp('/holidays', { signedInAs: 'hr_admin' })
+    expect(await screen.findByRole('link', { name: 'Manage holidays' })).toHaveAttribute(
+      'href',
+      '/settings',
+    )
+  })
+})

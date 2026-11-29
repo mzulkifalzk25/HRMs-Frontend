@@ -4,6 +4,7 @@
 import {
   Building2,
   CalendarDays,
+  CalendarHeart,
   CalendarRange,
   BarChart3,
   ClipboardList,
@@ -80,6 +81,7 @@ export const NAV_SECTIONS: NavSection[] = [
         to: '/reports',
         roles: ['hr_admin', 'manager', 'senior_pm', 'associate_pm', 'team_lead'],
       },
+      { label: 'Holidays', icon: CalendarHeart, to: '/holidays', roles: ROLES },
       { label: 'Org chart', icon: Network, to: '/organization/chart', roles: ROLES },
       { label: 'Announcements', icon: Megaphone, to: '/announcements', roles: ROLES },
     ],

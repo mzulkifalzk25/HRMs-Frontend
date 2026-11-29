@@ -40,6 +40,7 @@ describe('app shell (signed in)', () => {
       'Approvals',
       'Leave records',
       'Reports',
+      'Holidays',
       'Org chart',
       'Announcements',
       'Notifications',
