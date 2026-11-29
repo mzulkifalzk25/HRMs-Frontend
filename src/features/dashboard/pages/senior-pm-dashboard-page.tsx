@@ -6,7 +6,7 @@ import type { DashboardService } from '../api/dashboard.service'
 import { useSeniorPmDashboard } from '../api/use-dashboards'
 import { LiveTeamAttendance } from '../components/live-team-attendance'
 import { DashboardHeader } from '../components/dashboard-header'
-import { LiveApprovalTasks } from '../components/live-leave'
+import { LiveApprovalTasks, LiveOnLeaveToday } from '../components/live-leave'
 import { useLeaveSummary } from '@/features/leave'
 import { DashboardQueryView } from '../components/dashboard-query-view'
 import { ProjectTeamList } from '../components/dashboard-widgets'
@@ -48,9 +48,18 @@ export function SeniorPmDashboardPage({ service }: { service?: DashboardService 
                 <LiveApprovalTasks emptyText="No requests need your approval." />
               </SectionCard>
             </div>
-            <SectionCard title="Team attendance" description="Today, across your project teams">
-              <LiveTeamAttendance />
-            </SectionCard>
+            <div className="grid gap-6 lg:grid-cols-3">
+              <SectionCard
+                title="Team attendance"
+                description="Today, across your project teams"
+                className="lg:col-span-2"
+              >
+                <LiveTeamAttendance />
+              </SectionCard>
+              <SectionCard title="On leave today" description="Approved leave">
+                <LiveOnLeaveToday />
+              </SectionCard>
+            </div>
           </div>
         )}
       </DashboardQueryView>

@@ -11,6 +11,7 @@ import { DashboardHeader } from '../components/dashboard-header'
 import { ActivityList } from '../components/dashboard-lists'
 import { DashboardQueryView } from '../components/dashboard-query-view'
 import { DepartmentOverview } from '../components/dashboard-widgets'
+import { LiveOnLeaveToday } from '../components/live-leave'
 
 export function HrDashboardPage({ service }: { service?: DashboardService }) {
   const query = useHrDashboard(service)
@@ -65,12 +66,17 @@ export function HrDashboardPage({ service }: { service?: DashboardService }) {
                 <DepartmentOverview departments={data.departments} />
               </SectionCard>
             </div>
-            <SectionCard title="Recent HR activity" description="Today">
-              <ActivityList
-                items={data.recentActivity}
-                emptyText="Changes made by HR appear here."
-              />
-            </SectionCard>
+            <div className="grid gap-6 xl:grid-cols-3">
+              <SectionCard title="Recent HR activity" description="Today" className="xl:col-span-2">
+                <ActivityList
+                  items={data.recentActivity}
+                  emptyText="Changes made by HR appear here."
+                />
+              </SectionCard>
+              <SectionCard title="On leave today" description="Approved leave">
+                <LiveOnLeaveToday />
+              </SectionCard>
+            </div>
           </div>
         )}
       </DashboardQueryView>
