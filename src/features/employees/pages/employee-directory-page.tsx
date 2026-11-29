@@ -1,6 +1,6 @@
 // Employee directory (P3-T03, P3-T14). Server-side search, filters, sorting and pagination with
 // all state in the URL. Non-HR roles see only their authorized scope (the backend decides, D-044).
-import { Plus, SearchX, X } from 'lucide-react'
+import { Download, Plus, SearchX, X } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/feedback/empty-state'
@@ -14,8 +14,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ROLE_LABELS, ROLES, useCurrentUser } from '@/features/authentication'
 import { useDepartments, useReportingLines, useTeams } from '@/features/organization'
+import { toast } from 'sonner'
+import { downloadTextFile } from '@/lib/csv'
 import { userMessage } from '@/services/api'
+import { services } from '@/services/registry'
 import { useEmployeeList } from '../api/use-employees'
+import { employeesToCsv } from '../lib/employee-export'
 import { EmployeeTable } from '../components/employee-table'
 import {
   hasActiveFilters,
@@ -29,6 +33,8 @@ import {
   type EmployeeListQuery,
 } from '../schemas/employee.schema'
 
+const EXPORT_LIMIT = 5000
+
 export function EmployeeDirectoryPage() {
   const user = useCurrentUser()
   const isHr = user.role === 'hr_admin'
@@ -38,6 +44,22 @@ export function EmployeeDirectoryPage() {
   const departments = useDepartments()
   const teams = useTeams()
   const people = useReportingLines()
+  const [exporting, setExporting] = useState(false)
+
+  /** Exports every row matching the current filters (up to the D-087 limit), not only this page. */
+  async function exportCsv() {
+    setExporting(true)
+    try {
+      const all = await services.employees.list({ ...query, page: 1, pageSize: EXPORT_LIMIT })
+      downloadTextFile('employees.csv', employeesToCsv(all.results))
+      if (all.count > EXPORT_LIMIT)
+        toast.info(`Only the first ${EXPORT_LIMIT} rows were exported. Narrow the filters.`)
+    } catch (error) {
+      toast.error(userMessage(error))
+    } finally {
+      setExporting(false)
+    }
+  }
   const ids = {
     search: useId(),
     department: useId(),
@@ -91,14 +113,24 @@ export function EmployeeDirectoryPage() {
         title="Employees"
         description={isHr ? 'Everyone in the organization.' : 'People in your reporting scope.'}
         actions={
-          isHr ? (
-            <Button asChild>
-              <Link to="/employees/new">
-                <Plus aria-hidden="true" />
-                Add employee
-              </Link>
+          <>
+            <Button
+              variant="outline"
+              onClick={() => void exportCsv()}
+              disabled={exporting || !list.data?.count}
+            >
+              <Download aria-hidden="true" />
+              {exporting ? 'Exporting…' : 'Export CSV'}
             </Button>
-          ) : null
+            {isHr ? (
+              <Button asChild>
+                <Link to="/employees/new">
+                  <Plus aria-hidden="true" />
+                  Add employee
+                </Link>
+              </Button>
+            ) : null}
+          </>
         }
       />
 
