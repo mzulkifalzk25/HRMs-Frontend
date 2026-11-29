@@ -39,7 +39,7 @@ src/
 ├── services/
 │   ├── api/                 Central typed HTTP client, ApiError, request helpers
 │   ├── auth/                In-memory access token, cross-tab refresh lock (Web Locks), auth channel (BroadcastChannel)
-│   ├── mock/                Shared mock infrastructure: latency, mock viewer (`mock-session.ts`), in-memory HR backend with fictional seed data (`hr-store.ts`), attendance backend built on its scope (`attendance-store.ts`), leave and approvals backend (`leave-store.ts`), notifications and announcements backend (`notification-store.ts`; leave events and attendance reminders feed it)
+│   ├── mock/                Shared mock infrastructure: latency, mock viewer (`mock-session.ts`), in-memory HR backend with fictional seed data (`hr-store.ts`), attendance backend built on its scope (`attendance-store.ts`), leave and approvals backend (`leave-store.ts`), notifications and announcements backend (`notification-store.ts`; leave events and attendance reminders feed it), browser persistence of all mock stores in localStorage (`persistence.ts`, D-098)
 │   ├── health/              System health service (reference implementation of the service pattern)
 │   └── registry.ts          Picks HTTP or mock implementation per domain from VITE_USE_MOCK_API
 ├── hooks/                   Shared React hooks (not feature-specific)
@@ -48,6 +48,7 @@ src/
 ├── constants/               App-wide constants (APP_TIMEZONE, route paths)
 ├── styles/                  Extra global CSS only if index.css grows too large (unused so far)
 └── test/                    Test setup and test-only helpers (not shipped)
+e2e/                         Playwright end-to-end tests (mock mode, D-101); config in playwright.config.ts
 ```
 
 ## 2. Dependency rules (who may import whom)

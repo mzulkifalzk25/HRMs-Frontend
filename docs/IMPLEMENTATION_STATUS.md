@@ -48,8 +48,46 @@
 
 ## 2. Work on this branch
 
-Tracked in section 3 below as items land (with commit references in the final report).
+| Gap | Resolution | Decision |
+|---|---|---|
+| Mock data lost on reload; session ends on reload | localStorage persistence of every mock store + demo session; "Reset demo data" | D-098 |
+| No quick role switch | "Switch demo user" in the account menu (mock mode) | D-098 |
+| Seed too small | ~10 weeks of attendance, 16 leave requests (one person on leave today), 12 seeded holidays | D-102 |
+| Correction requests missing | `/attendance/corrections`: request (also from My attendance rows and for missed days), approve/decline with reason, cancel, notifications, audit | D-099 |
+| Overtime missing | `overtimeMs` after 18:00, badge and CSV column, tracking only | D-100 |
+| No holiday list for employees | `/holidays` read-only page for every role | D-102 |
+| No "who's on leave" list | "On leave today" panel on HR, Manager, Senior PM, Associate PM and Team Lead dashboards | D-102 |
+| Directory had no export | "Export CSV" of the filtered directory | D-102 |
+| HR dashboard headcount was a fixed mock number | Uses the live active headcount | — |
+| No E2E suite | Playwright, 22 tests | D-101 |
+| API doc out of date | New endpoints/fields + changelog (section T) | — |
 
-## 3. Final checklist
+## 3. Final checklist (2026-11-29)
 
-(updated at the end of the branch)
+All items below run end-to-end on mock data with loading, empty and error states.
+
+| Area | Feature | Status |
+|---|---|---|
+| Auth | Login, logout, forgot/reset password, invitation, six roles, guards, 403/404 | ✅ |
+| Auth | Demo accounts on login, switch demo user, session kept across reloads | ✅ |
+| Users / employees | Directory (search, filters, sort, pagination, CSV), profile, create, edit, (de)activate | ✅ |
+| Organization | Departments, designations, teams, projects, reporting lines, org chart | ✅ |
+| Attendance | Clock in/out, Late-In, early check-out, overtime, missed check-out flag | ✅ |
+| Attendance | Standard shift (09:00–18:00, read-only in Settings) | ✅ (multiple shifts not in docs) |
+| Attendance | Correction requests + approval; HR direct correction with history | ✅ |
+| Attendance | History, calendar, team/org records, filters, CSV | ✅ |
+| Leave | Types, balances, ledger, apply, approve/decline, cancel, HR override, allocations | ✅ |
+| Leave | Balance checks, no overlap, no self-approval, routing | ✅ |
+| Leave | Holiday calendar (everyone) and holiday management (HR) | ✅ |
+| Dashboards | Six role dashboards, clock-in widget, balances, approvals, on leave today, charts | ✅ |
+| Reports | Attendance, Late-In, leave, balances, department, employee + CSV | ✅ |
+| Notifications | Center, history, preferences, announcements, correction notifications | ✅ |
+| Imports | Upload → preview → mapping → dry run → execute → history | ✅ |
+| Audit log | Read-only, filters, before/after (no export by decision, D-097) | ✅ |
+| Settings | Company, allocations, holidays, approvals, policy (read-only) | ✅ |
+| Mock layer | Service per resource, single switch, latency, persistence, realistic seed | ✅ |
+| API doc | Matches the frontend calls; changelog | ✅ |
+| Design | Shell, states, responsive, accessible controls; light theme (D-036) | ✅ |
+| Tests | Vitest 665 tests; Playwright 22 E2E tests | ✅ |
+
+Still open (business decisions, not code gaps): Q-ATT-01…08, Q-LEAVE-01…03, Q-APPR-07, Q-AUTH-01…04, Q-IMP-01…05, Q-REP-01, Q-SET-01/02, Q-AUD-01 (provisional rules in `docs/DECISIONS.md`). Not verified: a real Django backend (none exists).
