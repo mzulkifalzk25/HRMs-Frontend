@@ -2,6 +2,7 @@
 // CSV export. Every role checks in and sees only their own records here (D-044).
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react'
 import { useId, useState } from 'react'
+import { Link } from 'react-router'
 import { EmptyState } from '@/components/feedback/empty-state'
 import { ErrorState } from '@/components/feedback/error-state'
 import { ListSkeleton } from '@/components/feedback/loading-skeletons'
@@ -18,6 +19,10 @@ import { useMyAttendance } from '../api/use-attendance'
 import { AttendanceCalendar } from '../components/attendance-calendar'
 import { AttendanceRecordList } from '../components/attendance-record-list'
 import { CheckInCard } from '../components/check-in-card'
+import {
+  RequestCorrectionDialog,
+  type CorrectionRequestTarget,
+} from '../components/request-correction-dialog'
 import { attendanceToCsv } from '../lib/attendance-export'
 
 function monthLabel(month: string) {
@@ -50,12 +55,18 @@ export function MyAttendancePage() {
   const validRange = Boolean(from && to && from <= to)
   const history = useMyAttendance(validRange ? from : today, validRange ? to : today)
   const calendar = useMyAttendance(`${month}-01`, lastDayOf(month))
+  const [correction, setCorrection] = useState<CorrectionRequestTarget>(null)
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="My attendance"
         description="Check in and out, and review your own attendance. Times are Pakistan time."
+        actions={
+          <Button variant="outline" asChild>
+            <Link to="/attendance/corrections">Correction requests</Link>
+          </Button>
+        }
       />
       <div className="grid gap-6 lg:grid-cols-3">
         <SectionCard title="Today" className="lg:col-span-1">
@@ -132,7 +143,12 @@ export function MyAttendancePage() {
                 <div className="p-4">
                   <EmptyState
                     title="No attendance in this period"
-                    description="Choose another date range."
+                    description="Choose another date range, or request a correction for a missed day."
+                    action={
+                      <Button variant="outline" onClick={() => setCorrection({})}>
+                        Request a correction
+                      </Button>
+                    }
                   />
                 </div>
               ) : (
@@ -140,6 +156,8 @@ export function MyAttendancePage() {
                   records={history.data}
                   today={today}
                   caption="My attendance history"
+                  onCorrect={(record) => setCorrection({ record })}
+                  correctLabel="Request correction"
                 />
               )}
             </SectionCard>
@@ -184,6 +202,11 @@ export function MyAttendancePage() {
           </TabsContent>
         </Tabs>
       </div>
+      <RequestCorrectionDialog
+        target={correction}
+        today={today}
+        onClose={() => setCorrection(null)}
+      />
     </div>
   )
 }

@@ -34,6 +34,7 @@ describe('app shell (signed in)', () => {
       'Dashboard',
       'Employees',
       'My attendance',
+      'Corrections',
       'Attendance records',
       'My leave',
       'Approvals',

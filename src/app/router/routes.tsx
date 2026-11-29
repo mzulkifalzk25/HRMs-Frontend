@@ -83,6 +83,10 @@ const ATTENDANCE_PAGES = {
     () => import('@/features/attendance/pages/attendance-records-page'),
     (m) => m.AttendanceRecordsPage,
   ),
+  corrections: lazyPage(
+    () => import('@/features/attendance/pages/correction-requests-page'),
+    (m) => m.CorrectionRequestsPage,
+  ),
 }
 const LEAVE_PAGES = {
   mine: lazyPage(
@@ -201,6 +205,8 @@ function employeeAndOrganizationRoutes(): RouteObject[] {
       handle: crumb('Attendance'),
       children: [
         { index: true, lazy: ATTENDANCE_PAGES.mine },
+        // Everyone asks for corrections; managers and HR also review them here (D-099).
+        { path: 'corrections', lazy: ATTENDANCE_PAGES.corrections, handle: crumb('Corrections') },
         {
           element: <RequireRole allow={DIRECTORY_ROLES} />,
           children: [{ path: 'records', lazy: ATTENDANCE_PAGES.records, handle: crumb('Records') }],

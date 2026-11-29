@@ -9,6 +9,7 @@ import {
   ClipboardList,
   FileUp,
   Clock,
+  ClockAlert,
   Bell,
   ListChecks,
   Megaphone,
@@ -53,6 +54,7 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: ['hr_admin', 'manager', 'senior_pm', 'associate_pm', 'team_lead'],
       },
       { label: 'My attendance', icon: Clock, to: '/attendance', roles: ROLES, end: true },
+      { label: 'Corrections', icon: ClockAlert, to: '/attendance/corrections', roles: ROLES },
       {
         label: 'Attendance records',
         icon: ClipboardList,
