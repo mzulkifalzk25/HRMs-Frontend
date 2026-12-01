@@ -1,7 +1,7 @@
 // Report contracts (P8-T01…T10). Computed by the backend within the caller's scope (HR: all;
 // managers, leads and PMs: their reporting scope; employees: no reports).
 import { z } from 'zod'
-import { dateKeySchema, instantSchema, leaveTypeSchema } from '@/types/hr'
+import { dateKeySchema, instantSchema, leaveTypeMapSchema, leaveTypeSchema } from '@/types/hr'
 
 const n = z.number().int().nonnegative()
 
@@ -61,9 +61,9 @@ export const leaveReportSchema = z.object({
       employeeId: z.string(),
       name: z.string(),
       departmentName: z.string().nullable(),
-      approvedDays: z.record(leaveTypeSchema, n),
+      approvedDays: leaveTypeMapSchema(n),
       /** Remaining balance per type for the year of `to` (HR only; null otherwise). */
-      remaining: z.record(leaveTypeSchema, z.number().int()).nullable(),
+      remaining: leaveTypeMapSchema(z.number().int()).nullable(),
     }),
   ),
 })

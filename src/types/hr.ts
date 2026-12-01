@@ -6,6 +6,26 @@ export const LEAVE_TYPES = ['medical_sick', 'casual', 'annual'] as const
 export const leaveTypeSchema = z.enum(LEAVE_TYPES)
 export type LeaveType = z.infer<typeof leaveTypeSchema>
 
+/**
+ * A map keyed by leave type, e.g. `{ medical_sick: 7, casual: 7, annual: 7 }`. Response keys are
+ * camelized before validation, which turns `medical_sick` into `medicalSick`; this maps the keys
+ * back so the map validates either way (backend API_CHANGES S.2).
+ */
+export function leaveTypeMapSchema<T extends z.ZodType>(value: T) {
+  return z.preprocess(
+    (input) => {
+      if (input === null || typeof input !== 'object' || Array.isArray(input)) return input
+      return Object.fromEntries(
+        Object.entries(input).map(([key, inner]) => [
+          key.replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`),
+          inner,
+        ]),
+      )
+    },
+    z.record(leaveTypeSchema, value),
+  )
+}
+
 export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
   medical_sick: 'Medical/Sick',
   casual: 'Casual',
