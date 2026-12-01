@@ -2,6 +2,7 @@
 // ledger, lists, inbox, summaries, dashboards) and the attendance summary ("on leave" count).
 // Writes are never retried automatically: the server rejects duplicates (409, D-069).
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { LIVE_REFRESH_MS } from '@/constants/app'
 import { services } from '@/services/registry'
 import type {
   ActionInput,
@@ -79,6 +80,7 @@ export function useApprovalInbox(tab: InboxTab, service?: ApprovalService) {
   return useQuery({
     queryKey: leaveKeys.inbox(tab),
     queryFn: ({ signal }) => approvals(service).inbox(tab, { signal }),
+    refetchInterval: tab === 'pending' ? LIVE_REFRESH_MS : false,
   })
 }
 
@@ -86,6 +88,7 @@ export function useLeaveSummary(service?: LeaveService) {
   return useQuery({
     queryKey: leaveKeys.summary,
     queryFn: ({ signal }) => leave(service).getSummary({ signal }),
+    refetchInterval: LIVE_REFRESH_MS,
   })
 }
 

@@ -10,6 +10,13 @@ export const APP_NAME = 'FormbaxHR'
 export const APP_TIMEZONE = 'Asia/Karachi'
 
 /**
+ * How often screens that show live operational data (dashboards, today's attendance, approval
+ * inboxes, summaries) re-fetch from the API while visible. The API has no push channel (D-094),
+ * so polling keeps them current; TanStack Query pauses it while the tab is hidden.
+ */
+export const LIVE_REFRESH_MS = 60_000
+
+/**
  * Display formats (date-fns tokens). PROVISIONAL until Q-TECH-04 (language and date
  * format preferences) is answered; change them here only.
  */

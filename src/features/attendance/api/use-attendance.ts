@@ -1,6 +1,7 @@
 // TanStack Query hooks for attendance. Check-in/out and corrections refresh every attendance
 // query (today, history, team lists, summaries, dashboards).
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { LIVE_REFRESH_MS } from '@/constants/app'
 import { services } from '@/services/registry'
 import type {
   AttendanceListQuery,
@@ -27,6 +28,7 @@ export function useTodayAttendance(service?: AttendanceService) {
   return useQuery({
     queryKey: attendanceKeys.today,
     queryFn: ({ signal }) => svc(service).getToday({ signal }),
+    refetchInterval: LIVE_REFRESH_MS,
   })
 }
 
@@ -58,6 +60,7 @@ export function useAttendanceSummary(service?: AttendanceService) {
   return useQuery({
     queryKey: attendanceKeys.summary,
     queryFn: ({ signal }) => svc(service).getSummary({ signal }),
+    refetchInterval: LIVE_REFRESH_MS,
   })
 }
 
@@ -101,6 +104,8 @@ export function useCorrectionRequests(query: CorrectionRequestQuery, service?: A
     queryKey: attendanceKeys.requests(query),
     queryFn: ({ signal }) => svc(service).listCorrectionRequests(query, { signal }),
     placeholderData: keepPreviousData,
+    // The review queue changes when other people submit requests.
+    refetchInterval: query.scope === 'to_review' ? LIVE_REFRESH_MS : false,
   })
 }
 
