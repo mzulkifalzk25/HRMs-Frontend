@@ -29,7 +29,7 @@ src/
 │   └── feedback/            Skeleton, empty, error, confirm dialog
 ├── features/<feature>/      One folder per domain (authentication, dashboard, employees, attendance,
 │   │                        leaves, approvals, organization, imports, reports, notifications, audit, settings)
-│   ├── api/                 <x>.service.ts (interface), <x>.http.ts, <x>.mock.ts, use-<x>.ts (TanStack Query hooks)
+│   ├── api/                 <x>.service.ts (interface), <x>.http.ts, use-<x>.ts (TanStack Query hooks)
 │   ├── components/          Feature-specific presentation components
 │   ├── pages/               Route-level screens
 │   ├── schemas/             Zod schemas (forms, API boundaries)
@@ -39,16 +39,17 @@ src/
 ├── services/
 │   ├── api/                 Central typed HTTP client, ApiError, request helpers
 │   ├── auth/                In-memory access token, cross-tab refresh lock (Web Locks), auth channel (BroadcastChannel)
-│   ├── mock/                Shared mock infrastructure: latency, mock viewer (`mock-session.ts`), in-memory HR backend with fictional seed data (`hr-store.ts`), attendance backend built on its scope (`attendance-store.ts`), leave and approvals backend (`leave-store.ts`), notifications and announcements backend (`notification-store.ts`; leave events and attendance reminders feed it), browser persistence of all mock stores in localStorage (`persistence.ts`, D-098)
 │   ├── health/              System health service (reference implementation of the service pattern)
-│   └── registry.ts          Picks HTTP or mock implementation per domain from VITE_USE_MOCK_API
+│   └── registry.ts          Builds the HTTP services (always the Django API, D-105)
 ├── hooks/                   Shared React hooks (not feature-specific)
 ├── lib/                     Shared pure utilities (cn, date/time helpers, env)
 ├── types/                   Shared types: `hr.ts` (leave types, statuses, allowances), env types
 ├── constants/               App-wide constants (APP_TIMEZONE, route paths)
 ├── styles/                  Extra global CSS only if index.css grows too large (unused so far)
-└── test/                    Test setup and test-only helpers (not shipped)
-e2e/                         Playwright end-to-end tests (mock mode, D-101); config in playwright.config.ts
+└── test/                    Test setup and test-only helpers (not shipped): `fake-services.ts` (test registry),
+                             `fake-backend/` (in-memory backend with fictional data: `<x>.mock.ts` services and
+                             their stores; used only by unit tests, D-105)
+e2e/                         Playwright end-to-end tests (D-101); need a running backend with test data (D-105, not wired up yet)
 ```
 
 ## 2. Dependency rules (who may import whom)
@@ -63,8 +64,8 @@ e2e/                         Playwright end-to-end tests (mock mode, D-101); con
 
 Additional rules:
 
-0. **Registry-reachable modules import pure modules, not feature indexes [lint: no-cycle].** Schemas, service contracts, `*.http.ts`, `*.mock.ts`, `services/mock/**` and pure `lib/` code import other features' `types.ts`, `schemas/` or `lib/` directly. A feature's `index.ts` re-exports pages, pages import the registry, so importing an index from there creates a cycle.
-1. **No mock imports outside the service layer [lint].** Only `src/services/**`, `*.mock.ts` files and tests may import `*.mock` modules or `src/services/mock/**`. Screens, components and hooks get data through TanStack Query hooks → service interface → registry (D-026).
+0. **Registry-reachable modules import pure modules, not feature indexes [lint: no-cycle].** Schemas, service contracts, `*.http.ts`, the fake backend and pure `lib/` code import other features' `types.ts`, `schemas/` or `lib/` directly. A feature's `index.ts` re-exports pages, pages import the registry, so importing an index from there creates a cycle.
+1. **No test code in the app [lint].** Only tests and `src/test/**` may import `@/test/**`, `fake-backend/**` or `*.mock` modules. Screens, components and hooks get data through TanStack Query hooks → service interface → registry (D-026, D-105).
 2. **No import cycles [lint]** (`import/no-cycle`).
 3. **Business rules live in `features/<x>/lib/`** as pure functions with unit tests: attendance classification, durations, leave balances, routing, workflow, hierarchy checks. Components only display results.
 4. **Time:** every policy decision goes through the shared date/time helpers using `APP_TIMEZONE = 'Asia/Karachi'` (D-038, P1-T12). Never use the browser timezone or `new Date().getHours()` for policy.
@@ -75,14 +76,15 @@ Additional rules:
 
 ```text
 Screen → use-leaves.ts (TanStack Query) → LeaveService (interface)
-                                             ├── leave.http.ts  → services/api client → Django
-                                             └── leave.mock.ts  → services/mock store (fictional data)
-services/registry.ts chooses http or mock from VITE_USE_MOCK_API
+                                             └── leave.http.ts  → services/api client → Django
+services/registry.ts always builds the HTTP services (D-105)
+tests: src/test/setup.ts swaps the registry for src/test/fake-services.ts
+       (test/fake-backend/leave.mock.ts → in-memory store with fictional data)
 ```
 
-- Interface and both implementations share the same types and Zod schemas.
-- Switching `VITE_USE_MOCK_API` must not require any change in screens.
-- Mock mode is always visible in the UI (P1-T16). Mock data is fictional and clearly labelled.
+- The HTTP service and the test fake share the same types and Zod schemas.
+- The HTTP client unwraps the Django `{message, data}` envelope and camelizes keys before Zod parsing.
+- Live screens poll every `LIVE_REFRESH_MS`; any successful mutation invalidates the dashboards (D-106).
 
 ## 4. Naming conventions
 
@@ -91,7 +93,7 @@ services/registry.ts chooses http or mock from VITE_USE_MOCK_API
 | Files and folders | kebab-case | `leave-balance-card.tsx`, `use-leave-requests.ts` |
 | React components | PascalCase export | `export function LeaveBalanceCard()` |
 | Hooks | `use-` file, `use` export | `use-leave-requests.ts` → `useLeaveRequests` |
-| Service contract / implementations | `<x>.service.ts`, `<x>.http.ts`, `<x>.mock.ts` | `leave.service.ts` |
+| Service contract / implementation / test fake | `<x>.service.ts`, `<x>.http.ts`, `test/fake-backend/<x>.mock.ts` | `leave.service.ts` |
 | Zod schemas | `<x>.schema.ts`, export `<name>Schema` | `leaveRequestSchema` |
 | Tests | next to the source, `*.test.ts(x)` | `policy.test.ts` |
 | Constants | `UPPER_SNAKE_CASE` | `APP_TIMEZONE` |
@@ -103,10 +105,7 @@ Exceptions: files generated by shadcn keep upstream names.
 | Deviation | Reason |
 |---|---|
 | `src/index.css` stays at `src/` root instead of `src/styles/` | Vite/shadcn convention; `components.json`, tests and docs point to it. `styles/` is reserved for extra CSS if ever needed. |
-| `src/test/` added | Test setup and test-only helpers (contrast checker). Excluded from the app tsconfig and from Tailwind scanning. |
-| Mock implementations colocated in `features/<x>/api/<x>.mock.ts`; `services/mock/` holds shared mock infrastructure | Reconciles D-024 (`services/mock`) with P1-T11 (colocated `x.mock.ts`). The lint rule enforces the boundary either way. |
-| `services/registry.ts` | Single place that decides mock vs HTTP (P1-T11). |
+| `src/test/` added | Test setup and test-only helpers (contrast checker, fake backend). Excluded from Tailwind scanning; lint keeps it out of the app. |
 | Route modules lazy-import dashboard pages directly (`features/dashboard/pages/*`) | Code splitting needs the page module itself; importing via `index.ts` would pull every page into the main chunk (R-022). |
-| `services/registry.ts` imports feature `*.http.ts`/`*.mock.ts` and exposes `mockFixtures` | The registry is the only mock/HTTP switch; demo accounts and test links reach the UI through it, so screens never import mocks (lint rule). |
-| `services/mock/hr-store.ts` imports feature schemas types and `organization/lib/hierarchy` | It emulates the backend for two features (employees, organization) and must apply the same pure rules (cycle checks) the UI previews. |
+| `test/fake-backend/hr-store.ts` imports feature schemas types and `organization/lib/hierarchy` | It emulates the backend for two features (employees, organization) and must apply the same pure rules (cycle checks) the UI previews. |
 | `services/health/` instead of `features/<x>/api/` | System health is not a business domain; it is the reference implementation of the service pattern (P1-T11). Business domains still live in `features/`. |

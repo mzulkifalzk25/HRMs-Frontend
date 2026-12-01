@@ -12,15 +12,15 @@
 
 | Field | Value |
 |---|---|
-| Overall state | Phases 1–8 merged into `dev-main`; completion work on `feat/frontend-completion` (2026-11-29): mock persistence, attendance correction requests, overtime, holidays page, on-leave panels, directory export, Playwright E2E. 665 unit/component tests and 22 E2E tests pass; build passes. |
-| Current phase | Frontend completion (feature checklist: `docs/IMPLEMENTATION_STATUS.md`). |
-| Current task | User review of `feat/frontend-completion` (committed locally, not pushed). |
-| Next task | User decision: push/PR the branch; remaining Phase 9 hardening (see section H). |
-| Branch | `feat/frontend-completion` (from `backend-api-spec` @ `4388217`, local only, not pushed). |
-| Last known commits | See `git log --oneline dev-main..feat/frontend-completion`. |
+| Overall state | Phases 1–8 merged into `dev-main`; completion work on `feat/frontend-completion` (2026-11-29). **Backend integration** on `feat/backend-integration` (2026-12-01): mock mode removed (D-105), temporary-password first sign-in (D-103), HR sheet import and one-click accounts (D-104), live refresh (D-106). 658 unit/component tests pass; a live contract run against the Django backend passed 119/119 calls. |
+| Current phase | Backend integration (`feat/backend-integration`). |
+| Current task | User review of `feat/backend-integration` (committed locally, not pushed). |
+| Next task | Rewrite the Playwright E2E specs for a running backend with seeded test data; browser check of refresh-cookie session restore; then push/PR on the user's request. |
+| Branch | `feat/backend-integration` (from `dev-main` @ `2c52ec6`, local only, not pushed). |
+| Last known commits | See `git log --oneline dev-main..feat/backend-integration`. |
 | Working tree | Clean after the last docs commit. Verify with `git status`. |
-| Mock mode | Implemented: all services run on in-memory mocks (`VITE_USE_MOCK_API=true`), "Mock data" badge in the top bar |
-| Backend | Out of scope for this work: the user builds it independently after the frontend (D-080). Everything runs in mock mode. Do not inspect or plan backend code or folders. |
+| Mock mode | **Removed** (D-105). The in-memory fake backend in `src/test/fake-backend/` is used only by unit tests. |
+| Backend | Django backend in the sibling repository `../HRMs-Backend` (separate Git repo, branch `feat/employee-records`). The frontend calls it at `VITE_API_BASE_URL`; deviations from the contract are in the backend's `docs/API_CHANGES.md`. |
 
 ### Blockers
 - None blocking Phase 1. P1-T18 needs a manual browser check by the user.
@@ -38,6 +38,7 @@
 
 Update this section at the end of every session.
 
+- **2026-12-01, backend integration:** `feat/backend-integration` is local only; ask before pushing. Open: Playwright E2E specs still target the removed mock mode (demo accounts) and need a seeded backend; refresh-cookie session restore needs a browser check; decisions D-103…D-106 to confirm with the user.
 - `feat/frontend-completion` is local only: ask the user whether to push it and open a PR (it is based on `backend-api-spec`, which holds the API spec commit `4388217`).
 - New provisional rules to confirm with the user: D-098 (mock persistence), D-099 (correction requests), D-100 (overtime, Q-ATT-08), D-102.
 - E2E: `pnpm test:e2e` (Playwright, system Chrome, real clock; D-101).
@@ -693,6 +694,9 @@ Append entries; do not rewrite history.
 | 2026-11-29 | Completion | `features/employees/lib/employee-export.ts` (+test), directory page | created/modified | Directory CSV export |
 | 2026-11-29 | Completion | `playwright.config.ts`, `e2e/*.ts`, `package.json`, `pnpm-lock.yaml`, `tsconfig.node.json`, `.gitignore`, `.prettierignore` | created/modified | Playwright E2E (D-101); `.gitignore`/`.prettierignore` append only |
 | 2026-11-29 | Completion | `docs/API_INTEGRATION.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `README.md`, this plan | modified | Contract changelog (section T), D-098…D-102, Q-ATT-08 |
+| 2026-12-01 | Backend integration | `features/authentication/schemas/auth.schema.ts` (+test) | modified | Token check accepts the API's `email: null` for unusable reset/invitation links |
+| 2026-12-01 | Backend integration | `constants/app.ts`, `app/providers/query-client.ts` (+test), `use-dashboards.ts`, `use-attendance.ts`, `use-leave.ts` | modified | Live refresh (D-106) |
+| 2026-12-01 | Backend integration | `import-wizard-page.tsx`, `import.schema.ts`, `imports.test.tsx`, fake import store (+test), two comments | modified | Removed dead mock-mode sample-rows banner |
 
 ## F. VERIFICATION LOG
 
@@ -799,6 +803,10 @@ Record real command outputs only. Never invent results.
 | 2026-11-29 | `pnpm test:timezones` | 665 passed under UTC, America/Los_Angeles and Asia/Karachi | One load-timing flake found first and fixed (longer `findBy` timeout) |
 | 2026-11-29 | `pnpm build` | succeeded; main chunk 481.38 kB (149.64 kB gzip) | |
 | 2026-11-29 | `pnpm test:e2e` | 22 passed (twice in a row) | Playwright 1.65.1, system Chrome, mock mode |
+| 2026-12-01 | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | all exit 0 | Backend integration branch |
+| 2026-12-01 | `pnpm test` | 58 files, 658 tests passed | |
+| 2026-12-01 | `pnpm build` | succeeded | |
+| 2026-12-01 | Live contract run: real `createServices()` against Django (`feat/employee-records`) on a pytest-django `live_server` with a throwaway test database, all six roles | 119/119 calls succeeded and parsed | Before the token-check fix: 1 failure (`auth/password-reset/validate/` with `email: null`). Not covered: refresh-cookie session restore (no cookie jar in Node), Playwright E2E |
 
 ## G. SESSION HISTORY
 
