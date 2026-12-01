@@ -5,7 +5,7 @@ import type { ComponentType } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { User } from '@/features/authentication'
 import { ApiError } from '@/services/api'
-import { setMockViewer } from '@/services/mock/mock-session'
+import { setMockViewer } from '@/test/fake-backend/mock-session'
 import { MemoryRouter } from 'react-router'
 import { renderWithProviders, withSignedInUser } from '@/test/render'
 import type { DashboardService } from '../api/dashboard.service'
@@ -13,7 +13,7 @@ import {
   buildMockEmployeeDashboard,
   buildMockHrDashboard,
   createMockDashboardService,
-} from '../api/dashboard.mock'
+} from '@/test/fake-backend/dashboard.mock'
 import type {
   AssociatePmDashboard,
   EmployeeDashboard,

@@ -1,6 +1,6 @@
-import { mockAuditStore, type AuditStore } from '@/services/mock/audit-store'
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import type { AuditService } from './audit.service'
+import { mockAuditStore, type AuditStore } from '@/test/fake-backend/audit-store'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import type { AuditService } from '@/features/audit/api/audit.service'
 
 export function createMockAuditService(
   options: { latencyMs?: number; store?: AuditStore } = {},

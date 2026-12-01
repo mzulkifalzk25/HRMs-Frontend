@@ -2,8 +2,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mockAttendanceStore } from '@/services/mock/attendance-store'
-import { mockLeaveStore } from '@/services/mock/leave-store'
+import { mockAttendanceStore } from '@/test/fake-backend/attendance-store'
+import { mockLeaveStore } from '@/test/fake-backend/leave-store'
 import { renderApp } from '@/test/render'
 
 // Wednesday 25 Nov 2026, 11:00 Pakistan time.

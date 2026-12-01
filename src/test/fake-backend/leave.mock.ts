@@ -1,7 +1,7 @@
 // Mock LeaveService / ApprovalService backed by the in-memory leave store.
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import { mockLeaveStore, type LeaveStore } from '@/services/mock/leave-store'
-import type { ApprovalService, LeaveService } from './leave.service'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import { mockLeaveStore, type LeaveStore } from '@/test/fake-backend/leave-store'
+import type { ApprovalService, LeaveService } from '@/features/leave/api/leave.service'
 
 type MockOptions = { latencyMs?: number; store?: LeaveStore }
 

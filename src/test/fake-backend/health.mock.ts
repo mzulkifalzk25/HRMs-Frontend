@@ -1,6 +1,6 @@
 // Mock implementation of HealthService. Always reports source "mock" so the UI can label it.
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import type { HealthService } from './health.service'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import type { HealthService } from '@/services/health/health.service'
 
 export function createMockHealthService(
   options: { latencyMs?: number; now?: () => Date } = {},

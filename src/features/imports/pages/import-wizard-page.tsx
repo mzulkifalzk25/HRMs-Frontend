@@ -1,8 +1,7 @@
 // New import (P7-T03…T09): 1 upload → 2 preview and column mapping → 3 dry run review → import.
 // The dry run is required and changes nothing; existing records are only changed when "update
-// existing records" was chosen (D-071, D-096). The backend reads the file; in mock mode the
-// preview shows sample rows.
-import { AlertTriangle, ArrowLeft, FileUp, Play } from 'lucide-react'
+// existing records" was chosen (D-071, D-096). The backend reads the uploaded file.
+import { ArrowLeft, FileUp, Play } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -201,17 +200,6 @@ function MappingAndReview({ job }: { job: ImportJob }) {
 
   return (
     <div className="space-y-6">
-      {job.sampleData ? (
-        <p
-          role="note"
-          className="flex items-start gap-2 rounded-md border border-warning bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground"
-        >
-          <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          Mock mode: these are fictional sample rows for “{job.fileName}”. The backend reads your
-          actual file. Imports into the mock data are lost on reload.
-        </p>
-      ) : null}
-
       <SectionCard
         title="2. Preview and columns"
         description={`${IMPORT_TYPE_LABELS[job.type]} · ${job.fileName} · ${job.totalRows} rows (first ${job.previewRows.length} shown)`}

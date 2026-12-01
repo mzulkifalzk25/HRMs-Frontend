@@ -6,10 +6,10 @@
 // in localStorage (D-098) so a reload restores the session, as the httpOnly refresh cookie does in
 // the real app (D-079); tests use no storage, so there a reload ends the mock session.
 import { ApiError } from '@/services/api'
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import { setMockViewer } from '@/services/mock/mock-session'
-import type { AuthSession, Role, TokenCheck, User } from '../types'
-import type { AuthService } from './auth.service'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import { setMockViewer } from '@/test/fake-backend/mock-session'
+import type { AuthSession, Role, TokenCheck, User } from '@/features/authentication/types'
+import type { AuthService } from '@/features/authentication/api/auth.service'
 
 export const MOCK_PASSWORD = 'FormbaxDemo!2026'
 

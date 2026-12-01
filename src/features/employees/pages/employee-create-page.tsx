@@ -6,7 +6,6 @@ import { ErrorState } from '@/components/feedback/error-state'
 import { CardSkeleton } from '@/components/feedback/loading-skeletons'
 import { PageHeader } from '@/components/shared/page-header'
 import { userMessage } from '@/services/api'
-import { services } from '@/services/registry'
 import { useCreateEmployee } from '../api/use-employees'
 import { useEmployeeLookups } from '../api/use-employee-lookups'
 import { EmployeeForm } from '../components/employee-form'
@@ -43,10 +42,7 @@ export function EmployeeCreatePage() {
           onSubmit={async (values) => {
             const created = await create.mutateAsync(values)
             toast.success(`${created.firstName} ${created.lastName} was added.`, {
-              description:
-                services.mode === 'mock'
-                  ? 'Mock mode: no invitation email is actually sent.'
-                  : `An invitation was sent to ${created.email}.`,
+              description: `An invitation was sent to ${created.email}.`,
             })
             await navigate(`/employees/${created.id}`)
           }}

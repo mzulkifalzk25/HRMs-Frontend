@@ -39,8 +39,6 @@ export const importJobSchema = z.object({
   columns: z.array(z.string()),
   previewRows: z.array(z.array(z.string())),
   totalRows: z.number().int().nonnegative(),
-  /** True in mock mode: the preview rows are fictional samples, not the uploaded file. */
-  sampleData: z.boolean(),
   mapping: z.record(z.string(), z.string().nullable()).nullable(),
   updateExisting: z.boolean(),
   /** Dry-run counts (status validated) or executed counts (completed). */

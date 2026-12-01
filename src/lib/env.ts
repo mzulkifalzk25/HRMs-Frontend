@@ -4,13 +4,13 @@
 // - Invalid values always fail with a clear error.
 // - Missing values fall back to documented defaults ONLY outside production builds,
 //   so a fresh clone runs with `pnpm dev`. A production build with missing values fails:
-//   it must never silently fall back to mock data or a localhost API.
+//   it must never silently fall back to a localhost API.
+// - The app always uses the Django API (D-105: mock mode removed).
 // - Values are public (bundled into the client). Never put secrets in VITE_* variables.
 import { z } from 'zod'
 
 export const ENV_DEFAULTS = {
   VITE_API_BASE_URL: 'http://localhost:8000/api/v1',
-  VITE_USE_MOCK_API: 'true',
 } as const
 
 export type EnvKey = keyof typeof ENV_DEFAULTS
@@ -18,8 +18,6 @@ export type EnvKey = keyof typeof ENV_DEFAULTS
 export type AppEnv = {
   /** API base URL without a trailing slash, e.g. `http://localhost:8000/api/v1`. */
   apiBaseUrl: string
-  /** `true` when the app uses mock services instead of the Django API. */
-  useMockApi: boolean
   /** Keys that were missing and replaced by ENV_DEFAULTS (development/test only). */
   usedDefaults: EnvKey[]
 }
@@ -43,11 +41,6 @@ const envSchema = z.object({
     .trim()
     .pipe(z.url({ protocol: /^https?$/, error: 'must be an http(s) URL' }))
     .transform((url) => url.replace(/\/+$/, '')),
-  VITE_USE_MOCK_API: z
-    .string()
-    .trim()
-    .pipe(z.enum(['true', 'false'], { error: 'must be exactly "true" or "false"' }))
-    .transform((value) => value === 'true'),
 })
 
 function isMissing(value: unknown): boolean {
@@ -80,7 +73,6 @@ export function parseEnv(
 
   return {
     apiBaseUrl: result.data.VITE_API_BASE_URL,
-    useMockApi: result.data.VITE_USE_MOCK_API,
     usedDefaults: missing,
   }
 }

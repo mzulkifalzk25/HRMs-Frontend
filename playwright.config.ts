@@ -37,6 +37,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { VITE_USE_MOCK_API: 'true', VITE_API_BASE_URL: 'http://localhost:8000/api/v1' },
+    // E2E runs against a running Django backend with test data (D-105); not wired up yet.
+    env: { VITE_API_BASE_URL: 'http://localhost:8000/api/v1' },
   },
 })

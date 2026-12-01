@@ -510,7 +510,6 @@ export function createImportStore(
         columns,
         previewRows: cells.slice(0, IMPORT_LIMITS.previewRows),
         totalRows: cells.length,
-        sampleData: true,
         mapping: null,
         updateExisting: false,
         summary: null,

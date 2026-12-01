@@ -1,7 +1,7 @@
 // Mock ImportService backed by the in-memory import store.
-import { mockImportStore, type ImportStore } from '@/services/mock/import-store'
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import type { ImportService } from './import.service'
+import { mockImportStore, type ImportStore } from '@/test/fake-backend/import-store'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import type { ImportService } from '@/features/imports/api/import.service'
 
 export function createMockImportService(
   options: { latencyMs?: number; store?: ImportStore } = {},

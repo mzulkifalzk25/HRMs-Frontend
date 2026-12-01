@@ -47,7 +47,7 @@ describe('import jobs (P7)', () => {
     ).toEqual(['Choose an Excel file (.xlsx or .xls).'])
     const { job } = upload('employees')
     importJobSchema.parse(job)
-    expect(job).toMatchObject({ status: 'uploaded', sampleData: true, totalRows: 7 })
+    expect(job).toMatchObject({ status: 'uploaded', totalRows: 7 })
   })
 
   it('dry run changes nothing; execute needs a dry run and runs once', () => {

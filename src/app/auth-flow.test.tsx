@@ -1,9 +1,9 @@
 // Integration tests through the real route table (P2-T04, T07, T08, T10, T19).
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { DASHBOARD_PATHS, ROLES, type Role } from '@/features/authentication'
-import { MOCK_PASSWORD } from '@/features/authentication/api/auth.mock'
+import { MOCK_PASSWORD } from '@/test/fake-backend/auth.mock'
 import { createHttpClient } from '@/services/api'
 import { getAccessToken } from '@/services/auth/access-token'
 import { createAuthChannel } from '@/services/auth/auth-channel'
@@ -99,7 +99,7 @@ describe('login', () => {
   it('shows a loading state while signing in', async () => {
     const pending = new Promise<never>(() => {})
     const authService = {
-      ...(await import('@/features/authentication/api/auth.mock')).createMockAuthService({
+      ...(await import('@/test/fake-backend/auth.mock')).createMockAuthService({
         latencyMs: 0,
       }),
       login: () => pending,
@@ -109,16 +109,13 @@ describe('login', () => {
     expect(await screen.findByRole('button', { name: 'Signing in…' })).toBeDisabled()
   })
 
-  it('has no public signup and fills demo accounts only in mock mode', async () => {
+  it('has no public signup and shows no demo accounts (D-105)', async () => {
     await renderApp('/login')
     expect(await screen.findByRole('heading', { name: 'Sign in to FormbaxHR' })).toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: /sign up|register|create account/i }),
     ).not.toBeInTheDocument()
-    const demo = screen.getByRole('complementary', { name: 'Mock mode: demo accounts' })
-    await userEvent.click(within(demo).getByRole('button', { name: /Team Lead/ }))
-    expect(screen.getByLabelText('Email')).toHaveValue('team.lead@formbaxhr.test')
-    expect(screen.getByLabelText('Password')).toHaveValue(MOCK_PASSWORD)
+    expect(screen.queryByText(/demo account|mock mode/i)).not.toBeInTheDocument()
   })
 })
 
@@ -142,7 +139,7 @@ describe('logout and session end', () => {
   })
 
   it('still signs out locally when the server call fails (offline)', async () => {
-    const base = (await import('@/features/authentication/api/auth.mock')).createMockAuthService({
+    const base = (await import('@/test/fake-backend/auth.mock')).createMockAuthService({
       latencyMs: 0,
     })
     const authService = { ...base, logout: () => Promise.reject(new Error('offline')) }

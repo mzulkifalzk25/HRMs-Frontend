@@ -1,7 +1,7 @@
 // Mock OrganizationService backed by the shared in-memory HR store.
-import { mockHrStore, type HrStore } from '@/services/mock/hr-store'
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import type { OrganizationService } from './organization.service'
+import { mockHrStore, type HrStore } from '@/test/fake-backend/hr-store'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import type { OrganizationService } from '@/features/organization/api/organization.service'
 
 export function createMockOrganizationService(
   options: { latencyMs?: number; store?: HrStore } = {},

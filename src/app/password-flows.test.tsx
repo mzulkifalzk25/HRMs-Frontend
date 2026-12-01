@@ -2,7 +2,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { MOCK_INVITED_EMAIL, MOCK_TOKENS } from '@/features/authentication/api/auth.mock'
+import { MOCK_INVITED_EMAIL, MOCK_TOKENS } from '@/test/fake-backend/auth.mock'
 import { renderApp } from '@/test/render'
 
 async function choosePassword(password: string, confirm = password) {
@@ -18,10 +18,7 @@ describe('forgot password', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'If an account exists for that email address',
     )
-    expect(screen.getByRole('link', { name: 'Valid reset link' })).toHaveAttribute(
-      'href',
-      `/reset-password?token=${MOCK_TOKENS.resetValid}`,
-    )
+    expect(screen.queryByRole('link', { name: /reset link/i })).not.toBeInTheDocument()
   })
 
   it('validates the email first', async () => {

@@ -3,16 +3,24 @@
 import '@testing-library/jest-dom/vitest'
 import { onlineManager } from '@tanstack/react-query'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
 import { clearAccessToken } from '@/services/auth/access-token'
-import { mockAttendanceStore } from '@/services/mock/attendance-store'
-import { mockAuditStore } from '@/services/mock/audit-store'
-import { mockHrStore } from '@/services/mock/hr-store'
-import { mockImportStore } from '@/services/mock/import-store'
-import { mockLeaveStore } from '@/services/mock/leave-store'
-import { mockNotificationStore } from '@/services/mock/notification-store'
-import { mockSettingsStore } from '@/services/mock/settings-store'
-import { setMockViewer } from '@/services/mock/mock-session'
+import { mockAttendanceStore } from '@/test/fake-backend/attendance-store'
+import { mockAuditStore } from '@/test/fake-backend/audit-store'
+import { mockHrStore } from '@/test/fake-backend/hr-store'
+import { mockImportStore } from '@/test/fake-backend/import-store'
+import { mockLeaveStore } from '@/test/fake-backend/leave-store'
+import { mockNotificationStore } from '@/test/fake-backend/notification-store'
+import { mockSettingsStore } from '@/test/fake-backend/settings-store'
+import { setMockViewer } from '@/test/fake-backend/mock-session'
+
+// The app always calls the Django API; tests use the in-memory fake backend instead (D-105).
+// `createServices` stays real so the registry's own test can check the HTTP wiring.
+vi.mock('@/services/registry', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/services/registry')>()
+  const fake = await import('@/test/fake-services')
+  return { ...real, services: fake.services }
+})
 
 // jsdom lacks ResizeObserver, which Radix popper-based components (tooltip, dropdown) use
 // for positioning. Real browsers have it; a no-op stub is enough for behaviour tests.

@@ -29,7 +29,6 @@ import {
 } from '@/components/ui/table'
 import { formatAppDateTime } from '@/lib/datetime'
 import { userMessage } from '@/services/api'
-import { services } from '@/services/registry'
 import { useAuditActors, useAuditLog } from '../api/use-audit'
 import {
   AUDIT_ACTION_LABELS,
@@ -63,15 +62,6 @@ export function AuditPage() {
         title="Audit log"
         description="Who changed what and when. Entries cannot be edited or deleted."
       />
-      {services.mode === 'mock' ? (
-        <p
-          role="note"
-          className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
-        >
-          Mock data: only actions performed in this browser session are listed. Sample data that
-          came with the demo has no audit history, and the log resets on reload.
-        </p>
-      ) : null}
       <section
         aria-label="Filters"
         className="grid gap-3 rounded-lg border bg-card p-4 shadow-xs sm:grid-cols-3 lg:grid-cols-6"

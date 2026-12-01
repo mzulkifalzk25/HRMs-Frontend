@@ -1,7 +1,7 @@
 // Mock AttendanceService backed by the in-memory attendance store.
-import { mockAttendanceStore, type AttendanceStore } from '@/services/mock/attendance-store'
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import type { AttendanceService } from './attendance.service'
+import { mockAttendanceStore, type AttendanceStore } from '@/test/fake-backend/attendance-store'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import type { AttendanceService } from '@/features/attendance/api/attendance.service'
 
 export function createMockAttendanceService(
   options: { latencyMs?: number; store?: AttendanceStore } = {},

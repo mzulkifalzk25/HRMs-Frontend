@@ -2,7 +2,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mockAttendanceStore } from '@/services/mock/attendance-store'
+import { mockAttendanceStore } from '@/test/fake-backend/attendance-store'
 import { renderApp } from '@/test/render'
 
 /** Freeze Date (not timers) at a Karachi wall-clock time on Wed 25 Nov 2026 and reseed mock data. */
