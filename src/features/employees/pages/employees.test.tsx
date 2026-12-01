@@ -147,7 +147,7 @@ describe('create employee (P3-T05)', () => {
   it('validates required fields', async () => {
     await renderApp('/employees/new', { signedInAs: 'hr_admin' })
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Create employee and send invitation' }),
+      await screen.findByRole('button', { name: 'Create employee and email credentials' }),
     )
     expect(await screen.findByText('Enter the first name.')).toBeInTheDocument()
     expect(screen.getByText('Choose a department.')).toBeInTheDocument()
@@ -162,7 +162,7 @@ describe('create employee (P3-T05)', () => {
     await userEvent.type(within(managers).getByRole('searchbox'), 'imran')
     await userEvent.click(within(managers).getByRole('checkbox', { name: /Imran Demo/ }))
     await userEvent.click(
-      screen.getByRole('button', { name: 'Create employee and send invitation' }),
+      screen.getByRole('button', { name: 'Create employee and email credentials' }),
     )
     expect(await screen.findByRole('heading', { level: 1, name: 'New Person' })).toBeInTheDocument()
     expect(router.state.location.pathname).toMatch(/^\/employees\/e-\d+$/)
@@ -174,7 +174,7 @@ describe('create employee (P3-T05)', () => {
     await renderApp('/employees/new', { signedInAs: 'hr_admin' })
     await fillNewEmployee('manager@formbaxhr.test')
     await userEvent.click(
-      screen.getByRole('button', { name: 'Create employee and send invitation' }),
+      screen.getByRole('button', { name: 'Create employee and email credentials' }),
     )
     expect(
       await screen.findByText('An employee with this email already exists.'),

@@ -1,10 +1,12 @@
 // Directory state lives in the URL (shareable, back-button friendly). Pure parse/serialize.
 import { ROLES, type Role } from '@/features/authentication/types'
 import {
+  ACCOUNT_STATES,
   DEFAULT_PAGE_SIZE,
   EMPLOYEE_SORT_FIELDS,
   EMPLOYEE_STATUSES,
   PAGE_SIZES,
+  type AccountState,
   type EmployeeListQuery,
   type EmployeeStatus,
 } from '../schemas/employee.schema'
@@ -12,6 +14,8 @@ import {
 const isRole = (value: string | null): value is Role => ROLES.includes(value as Role)
 const isStatus = (value: string | null): value is EmployeeStatus =>
   EMPLOYEE_STATUSES.includes(value as EmployeeStatus)
+const isAccount = (value: string | null): value is AccountState =>
+  ACCOUNT_STATES.includes(value as AccountState)
 
 function positiveInt(value: string | null, fallback: number): number {
   const parsed = Number(value)
@@ -33,6 +37,7 @@ export function parseDirectoryParams(params: URLSearchParams): EmployeeListQuery
     role: isRole(params.get('role')) ? (params.get('role') as Role) : undefined,
     status: isStatus(params.get('status')) ? (params.get('status') as EmployeeStatus) : undefined,
     managerId: params.get('manager') || undefined,
+    account: isAccount(params.get('account')) ? (params.get('account') as AccountState) : undefined,
     ordering: (EMPLOYEE_SORT_FIELDS as readonly string[]).includes(orderingField)
       ? ordering
       : undefined,
@@ -48,6 +53,7 @@ export function serializeDirectoryParams(query: EmployeeListQuery): URLSearchPar
   if (query.role) params.set('role', query.role)
   if (query.status) params.set('status', query.status)
   if (query.managerId) params.set('manager', query.managerId)
+  if (query.account) params.set('account', query.account)
   if (query.ordering) params.set('ordering', query.ordering)
   if (query.pageSize !== DEFAULT_PAGE_SIZE) params.set('size', String(query.pageSize))
   if (query.page > 1) params.set('page', String(query.page))
@@ -61,6 +67,7 @@ export function hasActiveFilters(query: EmployeeListQuery): boolean {
     query.teamId ||
     query.role ||
     query.status ||
-    query.managerId,
+    query.managerId ||
+    query.account,
   )
 }

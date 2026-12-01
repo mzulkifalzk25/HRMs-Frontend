@@ -19,5 +19,8 @@ export function createMockEmployeeService(
     update: (id, patch) => run(() => store.updateEmployee(id, patch)),
     deactivate: (id, reason) => run(() => store.setEmployeeStatus(id, false, reason)),
     activate: (id) => run(() => store.setEmployeeStatus(id, true)),
+    importRecords: ({ dryRun, departmentId }) =>
+      run(() => store.importRecords({ dryRun, departmentId })),
+    createAccounts: (input) => run(() => store.createAccounts(input)),
   }
 }

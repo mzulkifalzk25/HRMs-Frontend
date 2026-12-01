@@ -2,7 +2,13 @@
 // (page, size, search, filters, ordering) so each combination is cached separately.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { services } from '@/services/registry'
-import type { EmployeeInput, EmployeeListQuery, EmployeePatch } from '../schemas/employee.schema'
+import type {
+  CreateAccountsInput,
+  EmployeeInput,
+  EmployeeListQuery,
+  EmployeePatch,
+  RecordImportInput,
+} from '../schemas/employee.schema'
 import type { EmployeeService } from './employee.service'
 
 export const employeeKeys = {
@@ -60,6 +66,26 @@ export function useSetEmployeeActive(service?: EmployeeService) {
   return useMutation({
     mutationFn: ({ id, active, reason }: { id: string; active: boolean; reason?: string }) =>
       active ? svc(service).activate(id) : svc(service).deactivate(id, reason ?? ''),
+    onSuccess: refresh,
+  })
+}
+
+/** HR sheet import (D-104). A dry run changes nothing, so only a real import refreshes lists. */
+export function useImportRecords(service?: EmployeeService) {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: (input: RecordImportInput) => svc(service).importRecords(input),
+    onSuccess: async (result) => {
+      if (!result.dryRun) await refresh()
+    },
+  })
+}
+
+/** One-click login accounts (D-103). */
+export function useCreateAccounts(service?: EmployeeService) {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: (input: CreateAccountsInput) => svc(service).createAccounts(input),
     onSuccess: refresh,
   })
 }

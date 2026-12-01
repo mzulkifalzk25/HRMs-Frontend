@@ -15,6 +15,18 @@ export const EMPLOYEE_STATUS_LABELS: Record<EmployeeStatus, string> = {
   inactive: 'Inactive',
 }
 
+/** The login account (D-103): `none` = a record only (e.g. after an HR sheet import),
+ * `invited` = credentials emailed, own password not chosen yet, `active` = own password set. */
+export const ACCOUNT_STATES = ['none', 'invited', 'active'] as const
+export const accountStateSchema = z.enum(ACCOUNT_STATES)
+export type AccountState = z.infer<typeof accountStateSchema>
+
+export const ACCOUNT_LABELS: Record<AccountState, string> = {
+  none: 'No account',
+  invited: 'Credentials sent',
+  active: 'Signed in',
+}
+
 export const employeeSchema = z.object({
   id: z.string(),
   employeeCode: z.string().nullable(),
@@ -31,6 +43,7 @@ export const employeeSchema = z.object({
   teamIds: z.array(z.string()),
   projectIds: z.array(z.string()),
   deactivationReason: z.string().nullable(),
+  account: accountStateSchema,
 })
 export type Employee = z.infer<typeof employeeSchema>
 
@@ -47,6 +60,7 @@ export const employeeListItemSchema = z.object({
   designationTitle: z.string().nullable(),
   managerNames: z.array(z.string()),
   joiningDate: dateKeySchema,
+  account: accountStateSchema,
 })
 export type EmployeeListItem = z.infer<typeof employeeListItemSchema>
 
@@ -63,6 +77,8 @@ export type EmployeeListQuery = {
   status?: EmployeeStatus
   /** Direct reports of this manager. */
   managerId?: string
+  /** Login account state (HR, D-103). */
+  account?: AccountState
   /** DRF ordering, e.g. `last_name` or `-joining_date`. */
   ordering?: string
 }
@@ -137,3 +153,43 @@ export function employeeToFormValues(employee: Employee): EmployeeFormValues {
 }
 
 export type EmployeePatch = Partial<EmployeeInput>
+
+// HR employee-record sheet import (`POST employees/import/`, D-104) ---------------------------
+
+export const recordImportRowSchema = z.object({
+  row: z.number().int(),
+  action: z.enum(['create', 'skip', 'error']),
+  key: z.string(),
+  messages: z.array(z.string()),
+})
+export type RecordImportRow = z.infer<typeof recordImportRowSchema>
+
+export const recordImportResultSchema = z.object({
+  dryRun: z.boolean(),
+  summary: z.object({
+    create: z.number().int().nonnegative(),
+    skip: z.number().int().nonnegative(),
+    error: z.number().int().nonnegative(),
+    designationsCreated: z.number().int().nonnegative(),
+  }),
+  rows: z.array(recordImportRowSchema),
+})
+export type RecordImportResult = z.infer<typeof recordImportResultSchema>
+
+export type RecordImportInput = {
+  file: File
+  /** Preview only: nothing is created. */
+  dryRun: boolean
+  /** Department for rows without one (the sheet usually has no department column). */
+  departmentId?: string | null
+}
+
+/** One click: accounts for the chosen people, or for everyone without one (D-103). */
+export type CreateAccountsInput =
+  { employeeIds: string[]; resend?: boolean } | { allWithoutAccount: true; resend?: boolean }
+
+export const createAccountsResultSchema = z.object({
+  invited: z.array(z.string()),
+  skipped: z.array(z.object({ employeeId: z.string(), reason: z.string() })),
+})
+export type CreateAccountsResult = z.infer<typeof createAccountsResultSchema>

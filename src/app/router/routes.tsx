@@ -62,6 +62,10 @@ const EMPLOYEE_PAGES = {
     () => import('@/features/employees/pages/employee-directory-page'),
     (m) => m.EmployeeDirectoryPage,
   ),
+  import: lazyPage(
+    () => import('@/features/employees/pages/employee-import-page'),
+    (m) => m.EmployeeImportPage,
+  ),
   create: lazyPage(
     () => import('@/features/employees/pages/employee-create-page'),
     (m) => m.EmployeeCreatePage,
@@ -190,7 +194,10 @@ function employeeAndOrganizationRoutes(): RouteObject[] {
         },
         {
           element: <RequireRole allow={['hr_admin']} />,
-          children: [{ path: 'new', lazy: EMPLOYEE_PAGES.create, handle: crumb('Add employee') }],
+          children: [
+            { path: 'new', lazy: EMPLOYEE_PAGES.create, handle: crumb('Add employee') },
+            { path: 'import', lazy: EMPLOYEE_PAGES.import, handle: crumb('Import HR sheet') },
+          ],
         },
         {
           path: ':employeeId',
@@ -333,17 +340,17 @@ export function createAppRoutes(
           element: <RequireAuth />,
           children: [
             {
+              // First sign-in with an emailed temporary password (D-103): outside the app shell.
+              element: <AuthLayout />,
+              children: [{ path: 'change-password', element: <ChangePasswordPage /> }],
+            },
+            {
               element: <AppLayout />,
               errorElement: <RouteErrorPage />,
               children: [
                 { index: true, element: <RoleHomeRedirect /> },
                 ...dashboardRoutes(),
                 ...employeeAndOrganizationRoutes(),
-            {
-              // First sign-in with an emailed temporary password (D-103): outside the app shell.
-              element: <AuthLayout />,
-              children: [{ path: 'change-password', element: <ChangePasswordPage /> }],
-            },
                 { path: 'profile', element: <ProfilePage />, handle: crumb('My profile') },
                 { path: '*', element: <NotFoundPage />, handle: crumb('Not found') },
               ],

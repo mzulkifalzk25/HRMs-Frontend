@@ -37,12 +37,12 @@ export function EmployeeCreatePage() {
         <EmployeeForm
           defaultValues={EMPTY_EMPLOYEE_FORM}
           lookups={lookups.data}
-          submitLabel="Create employee and send invitation"
+          submitLabel="Create employee and email credentials"
           onCancel={() => void navigate('/employees')}
           onSubmit={async (values) => {
             const created = await create.mutateAsync(values)
             toast.success(`${created.firstName} ${created.lastName} was added.`, {
-              description: `An invitation was sent to ${created.email}.`,
+              description: `Login credentials were emailed to ${created.email}.`,
             })
             await navigate(`/employees/${created.id}`)
           }}

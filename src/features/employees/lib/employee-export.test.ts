@@ -16,6 +16,7 @@ describe('employeesToCsv', () => {
         designationTitle: null,
         managerNames: ['A Demo', 'B Demo'],
         joiningDate: '2024-02-05',
+        account: 'active',
       },
     ])
     const [header, row] = csv.replace(/^﻿/, '').split('\r\n')

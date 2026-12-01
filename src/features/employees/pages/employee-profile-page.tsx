@@ -15,8 +15,10 @@ import { formatDateKey } from '@/lib/datetime'
 import { ApiError, userMessage } from '@/services/api'
 import { useEmployee, useSetEmployeeActive } from '../api/use-employees'
 import { useEmployeeLookups } from '../api/use-employee-lookups'
+import { CreateAccountsButton } from '../components/create-accounts-button'
 import { EmployeeStatusBadge } from '../components/employee-status-badge'
 import { EMPLOYEE_POLICY } from '../lib/employee-policy'
+import { ACCOUNT_LABELS } from '../schemas/employee.schema'
 
 function Details({ rows }: { rows: Array<[string, string]> }) {
   return (
@@ -105,6 +107,17 @@ export function EmployeeProfilePage() {
                   Edit
                 </Link>
               </Button>
+              {!isSelf && e.status !== 'inactive' && e.account !== 'active' ? (
+                <CreateAccountsButton
+                  input={{ employeeIds: [e.id], resend: e.account === 'invited' }}
+                  label={e.account === 'none' ? 'Create account' : 'Resend credentials'}
+                  description={
+                    e.account === 'none'
+                      ? `${name} gets an email at ${e.email} with a temporary password and chooses their own password at first sign-in.`
+                      : `${name} gets a new temporary password at ${e.email}; the one sent earlier stops working.`
+                  }
+                />
+              ) : null}
               {canChangeStatus ? (
                 e.status === 'inactive' ? (
                   <Button variant="outline" onClick={() => setDialog('activate')}>
@@ -128,9 +141,16 @@ export function EmployeeProfilePage() {
         {e.status === 'inactive' && e.deactivationReason ? (
           <span className="text-sm text-muted-foreground">Reason: {e.deactivationReason}</span>
         ) : null}
+        {isHr ? (
+          <span className="rounded-md border px-2 py-0.5 text-xs font-medium">
+            Account: {ACCOUNT_LABELS[e.account]}
+          </span>
+        ) : null}
         {e.status === 'invited' ? (
           <span className="text-sm text-muted-foreground">
-            Waiting for the person to accept the invitation.
+            {e.account === 'none'
+              ? 'No login yet. Create an account to email their credentials.'
+              : 'Waiting for the person to sign in and choose their password.'}
           </span>
         ) : null}
       </div>

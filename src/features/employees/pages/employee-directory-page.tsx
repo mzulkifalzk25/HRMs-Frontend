@@ -1,6 +1,6 @@
 // Employee directory (P3-T03, P3-T14). Server-side search, filters, sorting and pagination with
 // all state in the URL. Non-HR roles see only their authorized scope (the backend decides, D-044).
-import { Download, Plus, SearchX, X } from 'lucide-react'
+import { Download, FileSpreadsheet, Plus, SearchX, X } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/feedback/empty-state'
@@ -20,6 +20,7 @@ import { userMessage } from '@/services/api'
 import { services } from '@/services/registry'
 import { useEmployeeList } from '../api/use-employees'
 import { employeesToCsv } from '../lib/employee-export'
+import { CreateAccountsButton } from '../components/create-accounts-button'
 import { EmployeeTable } from '../components/employee-table'
 import {
   hasActiveFilters,
@@ -27,6 +28,8 @@ import {
   serializeDirectoryParams,
 } from '../lib/directory-params'
 import {
+  ACCOUNT_LABELS,
+  ACCOUNT_STATES,
   EMPLOYEE_STATUS_LABELS,
   EMPLOYEE_STATUSES,
   PAGE_SIZES,
@@ -67,6 +70,7 @@ export function EmployeeDirectoryPage() {
     role: useId(),
     status: useId(),
     manager: useId(),
+    account: useId(),
   }
 
   // Debounced search box: the URL (and therefore the request) updates 300 ms after typing stops.
@@ -122,6 +126,21 @@ export function EmployeeDirectoryPage() {
               <Download aria-hidden="true" />
               {exporting ? 'Exporting…' : 'Export CSV'}
             </Button>
+            {isHr ? (
+              <>
+                <Button variant="outline" asChild>
+                  <Link to="/employees/import">
+                    <FileSpreadsheet aria-hidden="true" />
+                    Import HR sheet
+                  </Link>
+                </Button>
+                <CreateAccountsButton
+                  input={{ allWithoutAccount: true }}
+                  label="Create accounts"
+                  description="Everyone who has no login yet gets an email with their login email and a temporary password. They choose their own password when they first sign in. Inactive people are skipped."
+                />
+              </>
+            ) : null}
             {isHr ? (
               <Button asChild>
                 <Link to="/employees/new">
@@ -205,6 +224,25 @@ export function EmployeeDirectoryPage() {
             onChange={(event) => update({ managerId: event.target.value || undefined })}
           />
         </div>
+        {isHr ? (
+          <div className="space-y-1.5">
+            <Label htmlFor={ids.account}>Account</Label>
+            <NativeSelect
+              id={ids.account}
+              placeholder="Any account"
+              value={query.account ?? ''}
+              options={ACCOUNT_STATES.map((state) => ({
+                value: state,
+                label: ACCOUNT_LABELS[state],
+              }))}
+              onChange={(event) =>
+                update({
+                  account: (event.target.value || undefined) as EmployeeListQuery['account'],
+                })
+              }
+            />
+          </div>
+        ) : null}
         {hasActiveFilters(query) ? (
           <div className="flex items-end lg:col-span-4 lg:justify-end">
             <Button variant="ghost" onClick={clearFilters}>
