@@ -314,3 +314,44 @@ describe('createHttpClient: auth hooks', () => {
     expect(call().headers.get('Authorization')).toBe('Bearer later')
   })
 })
+
+describe('createHttpClient: Django response envelope', () => {
+  it('unwraps { message, data } before validation', async () => {
+    const { client } = setup([json(200, { message: 'Employee.', data: { id: '7' } })])
+    const schema = z.object({ id: z.string() })
+    await expect(client.get('employees/7/', { schema })).resolves.toEqual({ id: '7' })
+  })
+
+  it('unwraps pages and null data, and leaves other bodies alone', async () => {
+    const page = { count: 1, next: null, previous: null, results: [{ id: '1' }] }
+    const { client } = setup([
+      json(200, { message: 'Employees.', data: page }),
+      json(200, { message: 'Signed out.', data: null }),
+      json(200, { message: 'Hi', data: 1, extra: true }),
+    ])
+    await expect(client.get('employees/')).resolves.toEqual(page)
+    await expect(client.post('auth/logout/')).resolves.toBeNull()
+    await expect(client.get('other/')).resolves.toEqual({ message: 'Hi', data: 1, extra: true })
+  })
+
+  it('reads the backend error shape { message, code }', async () => {
+    const { client } = setup([
+      json(409, { message: 'You have already checked in today.', code: 'already_checked_in' }),
+    ])
+    const error = await rejection(client.post('attendance/me/check-in/'))
+    expect(error.status).toBe(409)
+    expect(error.code).toBe('already_checked_in')
+    expect(error.message).toBe('You have already checked in today.')
+  })
+
+  it('reports password_change_required to the auth hooks', async () => {
+    const onPasswordChangeRequired = vi.fn()
+    const body = { message: 'Choose your own password.', code: 'password_change_required' }
+    const { client } = setup([json(403, body), json(403, body)], { onPasswordChangeRequired })
+    const error = await rejection(client.get('employees/'))
+    expect(error.code).toBe('password_change_required')
+    expect(onPasswordChangeRequired).toHaveBeenCalledTimes(1)
+    await rejection(client.post('auth/login/', {}, { auth: false }))
+    expect(onPasswordChangeRequired).toHaveBeenCalledTimes(1) // public calls never trigger it
+  })
+})

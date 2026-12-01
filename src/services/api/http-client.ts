@@ -7,6 +7,8 @@
 // - Auth hooks: access-token injection and refresh-on-401 with a single shared refresh.
 //   Token strategy (D-078/D-079): access token in memory, refresh via httpOnly cookie with rotation;
 //   the hooks are wired up by the auth feature in Phase 2.
+// - Django envelope: success bodies arrive as `{ message, data }`; `data` is unwrapped before
+//   validation so services and schemas see the resource itself (backend API_CHANGES G1).
 // - Never logs requests, tokens or bodies.
 import type { ZodType } from 'zod'
 import { ApiError, apiErrorFromResponse } from './api-error'
@@ -23,6 +25,24 @@ export type AuthHooks = {
   refreshSession?: () => Promise<boolean>
   /** Called when a 401 cannot be recovered (refresh failed or unavailable). */
   onSessionExpired?: () => void
+  /** Called on 403 `password_change_required`: the user still has an emailed temporary password. */
+  onPasswordChangeRequired?: () => void
+}
+
+/** Error code the API returns while the signed-in user must choose their own password. */
+export const PASSWORD_CHANGE_REQUIRED = 'password_change_required'
+
+/**
+ * The Django backend wraps every success body as `{ message, data }`. Returns `data` for that
+ * exact shape and leaves any other body untouched.
+ */
+export function unwrapEnvelope(body: unknown): unknown {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return body
+  const keys = Object.keys(body)
+  if (keys.length === 2 && keys.includes('message') && keys.includes('data')) {
+    return (body as { data: unknown }).data
+  }
+  return body
 }
 
 export type RequestOptions<T> = {
@@ -189,7 +209,14 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
       })
     }
 
-    if (!response.ok) throw apiErrorFromResponse(response.status, parsed)
+    if (!response.ok) {
+      const error = apiErrorFromResponse(response.status, parsed)
+      if (error.status === 403 && error.code === PASSWORD_CHANGE_REQUIRED && useAuth) {
+        auth.onPasswordChangeRequired?.()
+      }
+      throw error
+    }
+    parsed = unwrapEnvelope(parsed)
 
     if (options.schema) {
       const result = options.schema.safeParse(parsed)
