@@ -1,8 +1,8 @@
-# FormbaxHR — Implementation Status (frontend, mock mode)
+# FormbaxHR — Implementation Status (frontend)
 
 > Gap analysis against `docs/` (plan, decisions, API spec). Created 2026-11-29 on `feat/frontend-completion`, before coding; updated as items land.
 > ✅ done (screen exists, works end-to-end on mock data, loading/empty/error states) · 🟡 partial · ❌ missing.
-> Everything runs on mock services (`VITE_USE_MOCK_API=true`). No real backend exists yet.
+> **2026-12-01:** mock mode was removed (D-105). The app now runs only against the Django API; rows below that mention mock mode describe the state on 2026-11-29. Integration status: `docs/IMPLEMENTATION_PLAN.md` section A.
 
 ## 1. Gap analysis (before this branch)
 

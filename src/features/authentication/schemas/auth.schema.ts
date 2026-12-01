@@ -29,6 +29,23 @@ const newPassword = z
     }
   })
 
+/** First sign-in with an emailed temporary password: the current one, then the new one (D-103). */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter the temporary password from your email.'),
+    password: newPassword,
+    confirmPassword: z.string().min(1, 'Confirm your new password.'),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Passwords do not match.',
+  })
+  .refine((values) => values.password !== values.currentPassword, {
+    path: ['password'],
+    message: 'Choose a password different from the temporary one.',
+  })
+export type ChangePasswordFormValues = z.input<typeof changePasswordSchema>
+
 /** Used by both "reset password" and "set password from invitation". */
 export const setPasswordSchema = z
   .object({
@@ -52,6 +69,7 @@ export const apiUserSchema = z
     employee_code: z.string().nullable().default(null),
     designation: z.string().nullable().default(null),
     department: z.string().nullable().default(null),
+    must_change_password: z.boolean().default(false),
   })
   .transform((user) => ({
     id: user.id,
@@ -62,12 +80,17 @@ export const apiUserSchema = z
     employeeCode: user.employee_code,
     designation: user.designation,
     department: user.department,
+    mustChangePassword: user.must_change_password,
   }))
 
 /** Login and refresh responses: access token in the body; refresh token arrives as an httpOnly cookie. */
 export const apiSessionSchema = z.object({ access: z.string().min(1), user: apiUserSchema })
 
+/** The Django API sends `email: null` for invalid, expired and used tokens; null becomes absent. */
 export const apiTokenCheckSchema = z.object({
   status: z.enum(['valid', 'invalid', 'expired', 'used']),
-  email: z.email().optional(),
+  email: z
+    .email()
+    .nullish()
+    .transform((email) => email ?? undefined),
 })

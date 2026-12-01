@@ -6,14 +6,18 @@
 // in localStorage (D-098) so a reload restores the session, as the httpOnly refresh cookie does in
 // the real app (D-079); tests use no storage, so there a reload ends the mock session.
 import { ApiError } from '@/services/api'
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import { setMockViewer } from '@/services/mock/mock-session'
-import type { AuthSession, Role, TokenCheck, User } from '../types'
-import type { AuthService } from './auth.service'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import { setMockViewer } from '@/test/fake-backend/mock-session'
+import type { AuthSession, Role, TokenCheck, User } from '@/features/authentication/types'
+import type { AuthService } from '@/features/authentication/api/auth.service'
 
 export const MOCK_PASSWORD = 'FormbaxDemo!2026'
 
-export type MockAccount = User & { password: string }
+export type MockAccount = Omit<User, 'mustChangePassword'> & {
+  password: string
+  /** Set for accounts that still use an emailed temporary password (D-103). */
+  mustChangePassword?: boolean
+}
 
 export const MOCK_ACCOUNTS: readonly MockAccount[] = [
   {
@@ -98,17 +102,27 @@ export const MOCK_INVITED_EMAIL = 'new.hire@formbaxhr.test'
 const INVALID_CREDENTIALS = 'Email or password is incorrect.'
 
 function toUser({ password: _password, ...user }: MockAccount): User {
-  return user
+  return { ...user, mustChangePassword: user.mustChangePassword ?? false }
 }
 
 /** Where the mock keeps the signed-in email between reloads (stands in for the refresh cookie). */
 export type MockSessionStore = { load(): string | null; save(email: string | null): void }
 
 export function createMockAuthService(
-  options: { latencyMs?: number; session?: MockSessionStore } = {},
+  options: {
+    latencyMs?: number
+    session?: MockSessionStore
+    /** Extra fictional accounts (tests), e.g. one with an emailed temporary password. */
+    extraAccounts?: readonly MockAccount[]
+  } = {},
 ): AuthService {
   const latency = options.latencyMs ?? DEFAULT_MOCK_LATENCY_MS
-  const accounts = new Map(MOCK_ACCOUNTS.map((account) => [account.email, { ...account }]))
+  const accounts = new Map(
+    [...MOCK_ACCOUNTS, ...(options.extraAccounts ?? [])].map((account) => [
+      account.email,
+      { ...account },
+    ]),
+  )
   const usedInvites = new Set<string>([MOCK_TOKENS.inviteUsed])
   const savedEmail = options.session?.load() ?? null
   let current: { userEmail: string; refreshGeneration: number } | null =
@@ -183,6 +197,30 @@ export function createMockAuthService(
       const account = current ? accounts.get(current.userEmail) : undefined
       if (!account) throw unauthorized()
       return toUser(account)
+    },
+
+    async changePassword(currentPassword, newPassword) {
+      await simulateLatency(latency)
+      const account = current ? accounts.get(current.userEmail) : undefined
+      if (!current || !account) throw unauthorized()
+      if (account.password !== currentPassword) {
+        throw new ApiError({
+          status: 400,
+          code: 'wrong_current_password',
+          message: 'Your current password is incorrect.',
+        })
+      }
+      if (currentPassword === newPassword) {
+        throw new ApiError({
+          status: 400,
+          code: 'password_unchanged',
+          message: 'Choose a password different from the current one.',
+        })
+      }
+      account.password = newPassword
+      account.mustChangePassword = false
+      current.refreshGeneration += 1
+      return issue(account)
     },
 
     async requestPasswordReset() {

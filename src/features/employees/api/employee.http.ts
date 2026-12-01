@@ -1,9 +1,11 @@
-// HTTP EmployeeService (proposed endpoints, docs/API_INTEGRATION.md §6).
+// HTTP EmployeeService (Django endpoints, docs/API_INTEGRATION.md §D).
 import { parseApiResponse, type HttpClient } from '@/services/api'
 import { pageSchema } from '@/types/api'
 import {
+  createAccountsResultSchema,
   employeeListItemSchema,
   employeeSchema,
+  recordImportResultSchema,
   type EmployeeInput,
   type EmployeePatch,
 } from '../schemas/employee.schema'
@@ -41,6 +43,7 @@ export function createHttpEmployeeService(client: HttpClient): EmployeeService {
           status: query.status,
           manager: query.managerId,
           ordering: query.ordering,
+          account: query.account,
         },
       })
       return parseApiResponse(listSchema, body)
@@ -70,6 +73,25 @@ export function createHttpEmployeeService(client: HttpClient): EmployeeService {
       return parseApiResponse(
         employeeSchema,
         await client.post(`employees/${encodeURIComponent(id)}/activate/`),
+      )
+    },
+    async importRecords({ file, dryRun, departmentId }) {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('dry_run', dryRun ? 'true' : 'false')
+      if (departmentId) form.append('department_id', departmentId)
+      // Up to 5,000 rows are processed synchronously: allow more time than the default.
+      const body = await client.post('employees/import/', form, { timeoutMs: 120_000 })
+      return parseApiResponse(recordImportResultSchema, body)
+    },
+    async createAccounts(input) {
+      const body =
+        'allWithoutAccount' in input
+          ? { all_without_account: true, resend: input.resend ?? false }
+          : { employee_ids: input.employeeIds, resend: input.resend ?? false }
+      return parseApiResponse(
+        createAccountsResultSchema,
+        await client.post('employees/accounts/', body, { timeoutMs: 120_000 }),
       )
     },
   }

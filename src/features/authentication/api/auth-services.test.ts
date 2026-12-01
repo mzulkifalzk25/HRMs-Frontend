@@ -9,7 +9,7 @@ import {
   MOCK_INVITED_EMAIL,
   MOCK_PASSWORD,
   MOCK_TOKENS,
-} from './auth.mock'
+} from '@/test/fake-backend/auth.mock'
 
 const BASE = 'http://localhost:8000/api/v1'
 

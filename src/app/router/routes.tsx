@@ -8,6 +8,7 @@ import { AppLayout } from '@/app/layouts/app-layout'
 import { AuthLayout } from '@/app/layouts/auth-layout'
 import {
   AcceptInvitationPage,
+  ChangePasswordPage,
   AuthProvider,
   DASHBOARD_PATHS,
   ForgotPasswordPage,
@@ -60,6 +61,10 @@ const EMPLOYEE_PAGES = {
   directory: lazyPage(
     () => import('@/features/employees/pages/employee-directory-page'),
     (m) => m.EmployeeDirectoryPage,
+  ),
+  import: lazyPage(
+    () => import('@/features/employees/pages/employee-import-page'),
+    (m) => m.EmployeeImportPage,
   ),
   create: lazyPage(
     () => import('@/features/employees/pages/employee-create-page'),
@@ -189,7 +194,10 @@ function employeeAndOrganizationRoutes(): RouteObject[] {
         },
         {
           element: <RequireRole allow={['hr_admin']} />,
-          children: [{ path: 'new', lazy: EMPLOYEE_PAGES.create, handle: crumb('Add employee') }],
+          children: [
+            { path: 'new', lazy: EMPLOYEE_PAGES.create, handle: crumb('Add employee') },
+            { path: 'import', lazy: EMPLOYEE_PAGES.import, handle: crumb('Import HR sheet') },
+          ],
         },
         {
           path: ':employeeId',
@@ -331,6 +339,11 @@ export function createAppRoutes(
         {
           element: <RequireAuth />,
           children: [
+            {
+              // First sign-in with an emailed temporary password (D-103): outside the app shell.
+              element: <AuthLayout />,
+              children: [{ path: 'change-password', element: <ChangePasswordPage /> }],
+            },
             {
               element: <AppLayout />,
               errorElement: <RouteErrorPage />,

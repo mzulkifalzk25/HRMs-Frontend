@@ -1,7 +1,7 @@
 // Mock EmployeeService backed by the shared in-memory HR store (services/mock/hr-store.ts).
-import { mockHrStore, type HrStore } from '@/services/mock/hr-store'
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import type { EmployeeService } from './employee.service'
+import { mockHrStore, type HrStore } from '@/test/fake-backend/hr-store'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import type { EmployeeService } from '@/features/employees/api/employee.service'
 
 export function createMockEmployeeService(
   options: { latencyMs?: number; store?: HrStore } = {},
@@ -19,5 +19,8 @@ export function createMockEmployeeService(
     update: (id, patch) => run(() => store.updateEmployee(id, patch)),
     deactivate: (id, reason) => run(() => store.setEmployeeStatus(id, false, reason)),
     activate: (id) => run(() => store.setEmployeeStatus(id, true)),
+    importRecords: ({ dryRun, departmentId }) =>
+      run(() => store.importRecords({ dryRun, departmentId })),
+    createAccounts: (input) => run(() => store.createAccounts(input)),
   }
 }

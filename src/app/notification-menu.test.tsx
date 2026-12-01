@@ -3,9 +3,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mockAttendanceStore } from '@/services/mock/attendance-store'
-import { mockLeaveStore } from '@/services/mock/leave-store'
-import { mockNotificationStore } from '@/services/mock/notification-store'
+import { mockAttendanceStore } from '@/test/fake-backend/attendance-store'
+import { mockLeaveStore } from '@/test/fake-backend/leave-store'
+import { mockNotificationStore } from '@/test/fake-backend/notification-store'
 import { renderApp } from '@/test/render'
 
 beforeEach(() => {

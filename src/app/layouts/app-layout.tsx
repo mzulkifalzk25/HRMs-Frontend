@@ -1,5 +1,5 @@
 // Application shell (P1-T14, P2-T11): role-aware sidebar, top bar, breadcrumbs, search,
-// notifications, user menu, mock-mode badge and responsive mobile navigation.
+// notifications, user menu and responsive mobile navigation.
 import { Menu } from 'lucide-react'
 import { useState } from 'react'
 import { Outlet } from 'react-router'
@@ -14,16 +14,14 @@ import {
 } from '@/components/ui/sheet'
 import { navigationForRole } from '@/app/navigation'
 import { useCurrentUser } from '@/features/authentication'
-import { services, type ServiceMode } from '@/services/registry'
 import { AppBreadcrumbs } from './shell/app-breadcrumbs'
 import { Brand } from './shell/brand'
 import { GlobalSearch } from './shell/global-search'
-import { MockModeBadge } from './shell/mock-mode-badge'
 import { NotificationMenu } from './shell/notification-menu'
 import { SidebarNav } from './shell/sidebar-nav'
 import { UserMenu } from './shell/user-menu'
 
-export function AppLayout({ serviceMode = services.mode }: { serviceMode?: ServiceMode }) {
+export function AppLayout() {
   const user = useCurrentUser()
   const sections = navigationForRole(user.role)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -82,7 +80,6 @@ export function AppLayout({ serviceMode = services.mode }: { serviceMode?: Servi
             <div className="hidden sm:block sm:w-64 lg:w-80">
               <GlobalSearch />
             </div>
-            <MockModeBadge mode={serviceMode} />
             <NotificationMenu />
             <UserMenu />
           </div>

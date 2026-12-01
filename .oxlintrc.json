@@ -16,15 +16,8 @@
       {
         "patterns": [
           {
-            "group": [
-              "@/services/mock",
-              "@/services/mock/**",
-              "**/services/mock",
-              "**/services/mock/**",
-              "**/*.mock",
-              "*.mock"
-            ],
-            "message": "UI and feature code must not import mock services directly (D-026). Use the service registry in src/services/. See docs/ARCHITECTURE.md."
+            "group": ["@/test", "@/test/**", "**/fake-backend/**", "**/*.mock", "*.mock"],
+            "message": "Application code must not import test code or the fake backend (D-105). Use the service registry in src/services/. See docs/ARCHITECTURE.md."
           }
         ]
       }
@@ -39,13 +32,7 @@
       }
     },
     {
-      "files": [
-        "src/services/**",
-        "src/**/*.mock.ts",
-        "src/**/*.test.ts",
-        "src/**/*.test.tsx",
-        "src/test/**"
-      ],
+      "files": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test/**"],
       "rules": {
         "no-restricted-imports": "off"
       }
@@ -58,15 +45,8 @@
           {
             "patterns": [
               {
-                "group": [
-                  "@/services/mock",
-                  "@/services/mock/**",
-                  "**/services/mock",
-                  "**/services/mock/**",
-                  "**/*.mock",
-                  "*.mock"
-                ],
-                "message": "UI and feature code must not import mock services directly (D-026). Use the service registry in src/services/. See docs/ARCHITECTURE.md."
+                "group": ["@/test", "@/test/**", "**/fake-backend/**", "**/*.mock", "*.mock"],
+                "message": "Application code must not import test code or the fake backend (D-105). Use the service registry in src/services/. See docs/ARCHITECTURE.md."
               },
               {
                 "group": ["@/features/**", "**/features/**"],

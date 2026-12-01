@@ -7,7 +7,7 @@ import { AppProviders } from '@/app/providers/app-providers'
 import { createAppRoutes } from '@/app/router/routes'
 import type { AuthService, User } from '@/features/authentication'
 import type { HttpClient } from '@/services/api'
-import { createMockAuthService, MOCK_PASSWORD } from '@/features/authentication/api/auth.mock'
+import { createMockAuthService, MOCK_PASSWORD } from '@/test/fake-backend/auth.mock'
 import { AuthContext, type AuthContextValue } from '@/features/authentication/session/auth-context'
 
 export function createTestQueryClient() {
@@ -77,6 +77,7 @@ export function withSignedInUser(
     service: createMockAuthService({ latencyMs: 0 }),
     login: async () => user,
     logout: async () => {},
+    changePassword: async () => user,
     retryRestore: () => {},
     ...overrides,
   }

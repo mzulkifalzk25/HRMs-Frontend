@@ -22,6 +22,7 @@ const apiEmployee = {
   team_ids: [],
   project_ids: [],
   deactivation_reason: null,
+  account: 'active',
 }
 
 function setup(body: unknown) {

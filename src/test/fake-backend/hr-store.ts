@@ -5,11 +5,16 @@
 // reporting cycles (400) and deactivation instead of deletion (R-008).
 import type { Role } from '@/features/authentication/types'
 import type {
+  AccountState,
+  CreateAccountsInput,
+  CreateAccountsResult,
   Employee,
   EmployeeInput,
   EmployeeListItem,
   EmployeeListQuery,
   EmployeePatch,
+  RecordImportResult,
+  RecordImportRow,
 } from '@/features/employees/schemas/employee.schema'
 import { EMPLOYEE_POLICY } from '@/features/employees/lib/employee-policy'
 import type { OrgContext, OrgPerson } from '@/features/leave/lib/routing'
@@ -373,6 +378,7 @@ function seedEmployees(): StoredEmployee[] {
       projectIds,
       deactivationReason: status === 'inactive' ? 'Left the company (mock data).' : null,
       hasActivated: status !== 'invited',
+      account: (status === 'invited' ? 'invited' : 'active') as AccountState,
     }),
   )
 }
@@ -410,6 +416,9 @@ export function createHrStore() {
   const fullName = (e: Pick<Employee, 'firstName' | 'lastName'>) => `${e.firstName} ${e.lastName}`
   const byId = <T extends { id: string }>(items: T[], id: string | null | undefined) =>
     id ? items.find((item) => item.id === id) : undefined
+  /** Data saved by an older build (D-098) may lack `account`. */
+  const accountOf = (e: StoredEmployee): AccountState =>
+    e.account ?? (e.hasActivated ? 'active' : 'invited')
 
   function requireViewer(): MockViewer {
     const viewer = getMockViewer()
@@ -467,11 +476,13 @@ export function createHrStore() {
         .filter((m) => m !== undefined)
         .map(fullName),
       joiningDate: e.joiningDate,
+      account: accountOf(e),
     }
   }
 
   const toEmployee = ({ hasActivated: _hasActivated, ...e }: StoredEmployee): Employee => ({
     ...e,
+    account: e.account ?? (_hasActivated ? 'active' : 'invited'),
     managerIds: [...e.managerIds],
     teamIds: [...e.teamIds],
     projectIds: [...e.projectIds],
@@ -729,6 +740,7 @@ export function createHrStore() {
       if (query.status) rows = rows.filter((e) => e.status === query.status)
       if (query.managerId)
         rows = rows.filter((e) => e.managerIds.includes(query.managerId as string))
+      if (query.account) rows = rows.filter((e) => accountOf(e) === query.account)
 
       const ordering = query.ordering ?? 'last_name'
       const desc = ordering.startsWith('-')
@@ -767,9 +779,10 @@ export function createHrStore() {
         id: nextId('e'),
         employeeCode: `FBX-${maxCode + 1}`,
         ...input,
-        status: 'invited', // the backend emails an invitation (D-043, P2-T06)
+        status: 'invited', // the backend emails login credentials (D-103)
         deactivationReason: null,
         hasActivated: false,
+        account: 'invited',
       }
       employees.push(created)
       audit(created, 'created', null, describe(created))
@@ -843,6 +856,133 @@ export function createHrStore() {
         reason?.trim() || null,
       )
       return toEmployee(current)
+    },
+
+    /**
+     * HR sheet import (D-104). Mock mode never reads the uploaded file: it plans the same fictional
+     * sample rows every time (one new designation, one row without email, one existing person),
+     * so the preview → import → accounts flow can be tried without real data.
+     */
+    importRecords(input: { dryRun: boolean; departmentId?: string | null }): RecordImportResult {
+      requireHr()
+      const department = input.departmentId ? byId(departments, input.departmentId) : undefined
+      if (input.departmentId && department?.status !== 'active')
+        throw new ApiError({
+          status: 400,
+          code: 'department_invalid',
+          message: 'Choose an active department.',
+        })
+      const sample = [
+        { name: 'Areeba Noor', email: 'areeba.noor@formbaxhr.test', title: 'Software Engineer' },
+        { name: 'Bilal', email: 'bilal.sheet@formbaxhr.test', title: 'Office Assistant' },
+        { name: 'Kashif Demo', email: '', title: 'Driver' },
+        { name: 'Employee Demo', email: 'employee@formbaxhr.test', title: 'Software Engineer' },
+      ]
+      const rows: RecordImportRow[] = []
+      const newTitles = new Set<string>()
+      sample.forEach((person, index) => {
+        const row = index + 2
+        if (!person.email) {
+          rows.push({
+            row,
+            action: 'error',
+            key: person.name,
+            messages: ['Email is missing. Add the work email to import this person.'],
+          })
+          return
+        }
+        if (employees.some((e) => e.email === person.email)) {
+          rows.push({
+            row,
+            action: 'skip',
+            key: person.email,
+            messages: ['Already in FormbaxHR. Not changed.'],
+          })
+          return
+        }
+        let designation = designations.find(
+          (d) => d.title.toLowerCase() === person.title.toLowerCase(),
+        )
+        const messages = [`New employee ${person.name}; no account yet.`]
+        if (!designation) {
+          if (!newTitles.has(person.title))
+            messages.push(`Creates the designation “${person.title}”.`)
+          newTitles.add(person.title)
+        }
+        rows.push({ row, action: 'create', key: person.email, messages })
+        if (input.dryRun) return
+        if (!designation) {
+          designation = { id: nextId('g'), title: person.title, status: 'active' }
+          designations.push(designation)
+        }
+        const [firstName = '', ...rest] = person.name.split(' ')
+        const created: StoredEmployee = {
+          id: nextId('e'),
+          employeeCode: `EMP-${counter}`,
+          firstName,
+          lastName: rest.join(' '),
+          email: person.email,
+          phone: null,
+          role: 'employee',
+          departmentId: department?.id ?? null,
+          designationId: designation.id,
+          joiningDate: '2026-11-02',
+          status: 'invited',
+          managerIds: [],
+          teamIds: [],
+          projectIds: [],
+          deactivationReason: null,
+          hasActivated: false,
+          account: 'none',
+        }
+        employees.push(created)
+        audit(created, 'created', null, describe(created), 'Imported from an HR sheet')
+      })
+      const count = (action: RecordImportRow['action']) =>
+        rows.filter((r) => r.action === action).length
+      return {
+        dryRun: input.dryRun,
+        summary: {
+          create: count('create'),
+          skip: count('skip'),
+          error: count('error'),
+          designationsCreated: newTitles.size,
+        },
+        rows,
+      }
+    },
+
+    /** One click (D-103): "emails" credentials; the mock only records the new account state. */
+    createAccounts(input: CreateAccountsInput): CreateAccountsResult {
+      requireHr()
+      const targets =
+        'allWithoutAccount' in input
+          ? employees.filter((e) => e.status !== 'inactive' && accountOf(e) === 'none')
+          : input.employeeIds.map((id) => {
+              const found = byId(employees, id)
+              if (!found) throw notFound()
+              return found
+            })
+      const result: CreateAccountsResult = { invited: [], skipped: [] }
+      for (const e of targets) {
+        const account = accountOf(e)
+        const reason =
+          e.status === 'inactive'
+            ? 'This employee is inactive. Activate them first.'
+            : account === 'active'
+              ? 'This employee already has an account.'
+              : account === 'invited' && !input.resend
+                ? 'Credentials were already sent. Choose resend to send new ones.'
+                : null
+        if (reason) {
+          result.skipped.push({ employeeId: e.id, reason })
+          continue
+        }
+        e.account = 'invited'
+        audit(e, 'updated', { Account: account }, { Account: 'credentials sent' })
+        result.invited.push(e.id)
+      }
+      return result
     },
 
     /** Org chart and manager pickers. Everyone signed in may view reporting lines (provisional). */

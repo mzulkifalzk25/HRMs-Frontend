@@ -3,6 +3,8 @@
 // - On start: restore the session with one refresh (httpOnly cookie in HTTP mode).
 // - Wires the API client: bearer token, refresh-on-401 (rotation, cross-tab lock), session expiry.
 // - Logout: best-effort server blacklist, then ALWAYS clear token + query cache, and tell other tabs.
+// - Temporary passwords (D-103): a 403 `password_change_required` from any call marks the user,
+//   and the guards send them to /change-password until they choose their own.
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { apiClient, type HttpClient } from '@/services/api'
@@ -80,6 +82,12 @@ export function AuthProvider({
         }
       },
       onSessionExpired: () => endSession('expired', true),
+      onPasswordChangeRequired: () =>
+        setState((previous) =>
+          previous.status === 'authenticated' && !previous.user.mustChangePassword
+            ? { status: 'authenticated', user: { ...previous.user, mustChangePassword: true } }
+            : previous,
+        ),
     })
     return () => client.setAuthHooks({})
   }, [authService, client, endSession])
@@ -116,6 +124,13 @@ export function AuthProvider({
           // Offline or already expired: still sign out locally (D-078).
         }
         endSession('logged_out', true)
+      },
+      async changePassword(currentPassword, newPassword) {
+        const session = await authService.changePassword(currentPassword, newPassword)
+        setAccessToken(session.accessToken)
+        queryClient.clear()
+        setState({ status: 'authenticated', user: session.user })
+        return session.user
       },
       retryRestore() {
         void restore()

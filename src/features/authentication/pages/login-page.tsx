@@ -9,21 +9,14 @@ import { PasswordInput } from '@/components/forms/password-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ApiError, userMessage } from '@/services/api'
-import { services, type MockFixtures } from '@/services/registry'
 import { AuthCard } from '../components/auth-card'
-import { MockHint } from '../components/mock-hint'
 import { postLoginPath } from '../lib/role-routes'
 import { loginSchema, type LoginFormValues } from '../schemas/auth.schema'
 import { useAuth } from '../session/auth-context'
-import { ROLE_LABELS } from '../types'
 
 type LoginOutput = { email: string; password: string }
 
-export function LoginPage({
-  mockFixtures = services.mockFixtures,
-}: {
-  mockFixtures?: MockFixtures | null
-}) {
+export function LoginPage() {
   const { login, state } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -112,33 +105,6 @@ export function LoginPage({
           </Button>
         </form>
       </AuthCard>
-
-      {mockFixtures ? (
-        <MockHint title="Mock mode: demo accounts">
-          <p>
-            Every demo account uses the password{' '}
-            <code className="font-mono font-semibold">{mockFixtures.demoPassword}</code>. These
-            accounts are fictional and exist only in mock mode.
-          </p>
-          <ul className="grid gap-1.5 sm:grid-cols-2">
-            {mockFixtures.demoAccounts.map((account) => (
-              <li key={account.email}>
-                <button
-                  type="button"
-                  className="w-full rounded-md border border-warning/50 bg-card px-2.5 py-1.5 text-left text-xs text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                  onClick={() => {
-                    form.setValue('email', account.email, { shouldValidate: true })
-                    form.setValue('password', mockFixtures.demoPassword, { shouldValidate: true })
-                  }}
-                >
-                  <span className="block font-medium">{ROLE_LABELS[account.role]}</span>
-                  <span className="block text-muted-foreground">{account.email}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </MockHint>
-      ) : null}
     </div>
   )
 }

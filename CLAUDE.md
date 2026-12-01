@@ -1,6 +1,6 @@
 # FormbaxHR — Instructions for Claude Code
 
-FormbaxHR is an enterprise HRMS frontend (React + TypeScript + Vite), inspired by Zoho People in function, with its own branding and design. A separate Django 5.2 + DRF + PostgreSQL backend will be built later. Until then, the frontend runs against mock services.
+FormbaxHR is an enterprise HRMS frontend (React + TypeScript + Vite), inspired by Zoho People in function, with its own branding and design. It talks to a separate Django 5.2 + DRF + PostgreSQL backend (`../HRMs-Backend`, its own Git repository) through `VITE_API_BASE_URL`. There is no mock mode (D-105): an in-memory fake backend exists only for unit tests. The API contract is [`docs/API_INTEGRATION.md`](docs/API_INTEGRATION.md); backend deviations from it are listed in the backend's `docs/API_CHANGES.md`.
 
 Do not rely on conversation history. These three files are the source of truth:
 
@@ -43,13 +43,14 @@ At the start of every session, before writing code:
 
 ## 3. Working conventions
 
-- **Architecture.** Follow [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (folder map, dependency rules, naming; based on D-024/D-075). Inside `src/`: `app/` (router, providers, layouts, guards), `components/` (ui, shared, tables, forms, charts, feedback), `features/<feature>/` (with `api/`, `components/`, `pages/`, `schemas/`, `lib/`, `types.ts`), `services/` (api, auth, mock), `hooks/`, `lib/`, `types/`, `constants/`, `styles/`. Create folders only when they're needed. Any deviation needs a recorded technical reason.
-- **Service layer (D-026).** Each domain has a typed service interface with an HTTP and a mock implementation, selected by `VITE_USE_MOCK_API`. UI components never import mock data directly. They use TanStack Query hooks that call the service interface.
+- **Architecture.** Follow [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (folder map, dependency rules, naming; based on D-024/D-075). Inside `src/`: `app/` (router, providers, layouts, guards), `components/` (ui, shared, tables, forms, charts, feedback), `features/<feature>/` (with `api/`, `components/`, `pages/`, `schemas/`, `lib/`, `types.ts`), `services/` (api, auth, health, registry), `test/` (setup, fake backend), `hooks/`, `lib/`, `types/`, `constants/`, `styles/`. Create folders only when they're needed. Any deviation needs a recorded technical reason.
+- **Service layer (D-026, D-105).** Each domain has a typed service interface with an HTTP implementation; `src/services/registry.ts` always builds the HTTP services. UI components use TanStack Query hooks that call the service interface. Tests swap the registry for the fake backend (`src/test/fake-services.ts`, `src/test/fake-backend/`); lint forbids application code from importing test code.
+- **Live data (D-094, D-106).** Screens with live operational data poll every `LIVE_REFRESH_MS`; any successful mutation invalidates the dashboards. New live screens follow the same pattern.
 - **Business logic** (attendance classification, durations, balances, routing, workflow, hierarchy checks) lives in pure, unit-tested functions in `features/*/lib`, not in components.
 - **Time.** All policy decisions use `Asia/Karachi` (D-050), never the browser timezone. Keep actual timestamps (ISO 8601 with offset). Never round to official times.
 - **No payroll or salary calculations** anywhere (D-053).
 - **TypeScript strict.** Avoid `any`. Validate forms, env and API boundaries with Zod.
-- **UI.** Follow D-072. Every data-driven view has loading (skeleton), empty, error and success states. Forms are accessible. Destructive actions need confirmation. Tables work on mobile. Mock mode is visibly indicated.
+- **UI.** Follow D-072. Every data-driven view has loading (skeleton), empty, error and success states. Forms are accessible. Destructive actions need confirmation. Tables work on mobile.
 - **Small changes.** Work one task or one milestone at a time (D-013). Don't build several phases in one change.
 
 ## 4. Task completion and verification rules
@@ -102,7 +103,6 @@ Environment (`.env.example`, D-025, D-076). Read values via `env` from `@/lib/en
 
 ```bash
 VITE_API_BASE_URL=http://localhost:8000/api/v1
-VITE_USE_MOCK_API=true
 ```
 
 ## 8. Commit messages (D-039)
@@ -147,7 +147,7 @@ chore: add prettier config and format scripts to the project
 1. **Start a phase:** update local `dev-main` from GitHub (`git fetch origin` then `git switch dev-main` and `git pull --ff-only`), then create the phase branch from it: `git switch -c phase-<n>-<short-name>`.
 2. **Publish right away:** `git push -u origin phase-<n>-<short-name>`.
 3. **During the phase: small commits (D-092), only after the user approves (D-095).** Prepare small, single-purpose commits; commit and push only when the user says so.
-   - **One commit = one small, self-contained step** that leaves the branch working, for example: a pure rule with its tests; a schema/contract; the HTTP implementation; the mock backend with its tests; one component; one page with its route and nav entry; a dashboard integration; one docs update. Never mix types (§8).
+   - **One commit = one small, self-contained step** that leaves the branch working, for example: a pure rule with its tests; a schema/contract; the HTTP implementation; the fake-backend support with its tests; one component; one page with its route and nav entry; a dashboard integration; one docs update. Never mix types (§8).
    - **Before each commit:** `pnpm typecheck && pnpm lint && pnpm format:check` plus the tests of the touched area (`pnpm exec vitest run <paths>`). Then `git push`.
    - **At the end of the phase** (and before opening the PR): the full §7 checks, including the whole test suite, the timezone runs and `pnpm build`; fixes found there are their own small commits.
    - Docs: update the plan's progress/logs as tasks finish, in their own `docs:` commits (several per phase), not one large docs commit at the end.

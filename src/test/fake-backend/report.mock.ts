@@ -1,6 +1,6 @@
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import { mockReportStore, type ReportStore } from '@/services/mock/report-store'
-import type { ReportService } from './report.service'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import { mockReportStore, type ReportStore } from '@/test/fake-backend/report-store'
+import type { ReportService } from '@/features/reports/api/report.service'
 
 export function createMockReportService(
   options: { latencyMs?: number; store?: ReportStore } = {},

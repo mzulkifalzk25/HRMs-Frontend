@@ -7,17 +7,11 @@ import { FormField } from '@/components/forms/form-field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { userMessage } from '@/services/api'
-import { services, type MockFixtures } from '@/services/registry'
 import { useRequestPasswordReset } from '../api/use-auth-flows'
 import { AuthCard } from '../components/auth-card'
-import { MockHint } from '../components/mock-hint'
 import { forgotPasswordSchema, type ForgotPasswordFormValues } from '../schemas/auth.schema'
 
-export function ForgotPasswordPage({
-  mockFixtures = services.mockFixtures,
-}: {
-  mockFixtures?: MockFixtures | null
-}) {
+export function ForgotPasswordPage() {
   const request = useRequestPasswordReset()
   const form = useForm<ForgotPasswordFormValues, unknown, { email: string }>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -41,24 +35,6 @@ export function ForgotPasswordPage({
             The link is valid for a limited time.
           </p>
         </AuthCard>
-        {mockFixtures ? (
-          <MockHint title="Mock mode: no email is sent">
-            <p>Open the reset page directly:</p>
-            <ul className="list-disc space-y-1 pl-5">
-              <li>
-                <Link className="font-medium underline" to={mockFixtures.resetLinks.valid}>
-                  Valid reset link
-                </Link>{' '}
-                (for the Employee demo account)
-              </li>
-              <li>
-                <Link className="font-medium underline" to={mockFixtures.resetLinks.expired}>
-                  Expired reset link
-                </Link>
-              </li>
-            </ul>
-          </MockHint>
-        ) : null}
       </div>
     )
   }

@@ -1,6 +1,6 @@
 // Row parsing per import type (P7-T06, P7-T12; D-096). Pure: turns mapped text cells into typed
 // values or row errors. Lookups against existing data (duplicates, unknown employees) happen in
-// the backend (mock: services/mock/import-store.ts).
+// the backend (test fake: src/test/fake-backend/import-store.ts).
 import { LEAVE_TYPE_LABELS, LEAVE_TYPES, type LeaveType } from '@/types/hr'
 import { ROLE_LABELS, ROLES, type Role } from '@/features/authentication/types'
 import type { ImportType } from './import-definitions'

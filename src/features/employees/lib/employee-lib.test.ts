@@ -24,6 +24,7 @@ const employee: Employee = {
   teamIds: ['t-1'],
   projectIds: [],
   deactivationReason: null,
+  account: 'active',
 }
 
 describe('diffEmployee (P3-T06: only changed fields)', () => {

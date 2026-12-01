@@ -1,8 +1,8 @@
 # HRMs
 
-**FormbaxHR** is an enterprise HR management system (employees, attendance, leave and approvals, organization, imports, reports, notifications, audit) inspired by Zoho People in functionality, with its own design. This repository is the **frontend**. A separate Django 5.2 + Django REST Framework + PostgreSQL backend will be built later; until then the app runs on **mock services with fictional data**.
+**FormbaxHR** is an enterprise HR management system (employees, attendance, leave and approvals, organization, imports, reports, notifications, audit) inspired by Zoho People in functionality, with its own design. This repository is the **frontend**. It talks to a separate Django 5.2 + Django REST Framework + PostgreSQL backend (its own repository) through `VITE_API_BASE_URL`; there is no mock mode.
 
-> Status: **all main features built in mock mode** (authentication, role dashboards, employees and organization, attendance with correction requests, leave and approvals, holidays, notifications and announcements, Excel imports, reports, settings, audit). Feature checklist: [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md). Progress: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
+> Status: **all main features built and connected to the Django API** (authentication, role dashboards, employees and organization, attendance with correction requests, leave and approvals, holidays, notifications and announcements, Excel imports, reports, settings, audit). Feature checklist: [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md). Progress: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
 ## Technology
 
@@ -22,10 +22,10 @@
 
 ```bash
 pnpm install
-pnpm dev          # http://localhost:5173, mock mode by default
+pnpm dev          # http://localhost:5173; needs the backend running at VITE_API_BASE_URL
 ```
 
-No `.env` file is needed for development: missing variables fall back to the defaults in `.env.example` (a console warning says so).
+Start the backend first (see its README; by default it serves `http://localhost:8000/api/v1`). No `.env` file is needed for development: missing variables fall back to the defaults in `.env.example` (a console warning says so). Sign in with an account created in the backend.
 
 ## Scripts
 
@@ -37,11 +37,11 @@ No `.env` file is needed for development: missing variables fall back to the def
 | `pnpm typecheck` | TypeScript (strict) for app, tests and config |
 | `pnpm lint` | oxlint, including architecture import rules |
 | `pnpm format` / `pnpm format:check` | Prettier write / check |
-| `pnpm test` | Run all tests once |
+| `pnpm test` | Run all tests once (against the in-memory fake backend, no server needed) |
 | `pnpm test:watch` | Tests in watch mode |
 | `pnpm test:coverage` | Tests with a coverage report (`coverage/`) |
 | `pnpm test:tz` / `pnpm test:timezones` | Tests under `America/Los_Angeles` / under UTC, Los Angeles and Karachi (proves timezone independence; POSIX shells) |
-| `pnpm test:e2e` | Playwright end-to-end tests in mock mode; starts its own dev server on port 5179 and uses the installed Google Chrome (`channel: 'chrome'`, no browser download). Run `pnpm exec playwright install chromium` and remove `channel` in `playwright.config.ts` if Chrome is not installed |
+| `pnpm test:e2e` | Playwright end-to-end tests; **need a running backend with test data, not wired up yet** (the specs were written for the removed mock mode). Starts its own dev server on port 5179 and uses the installed Google Chrome (`channel: 'chrome'`, no browser download). Run `pnpm exec playwright install chromium` and remove `channel` in `playwright.config.ts` if Chrome is not installed |
 
 Before finishing a change: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build` (and `pnpm test:e2e` for flows across screens).
 
@@ -50,26 +50,19 @@ Before finishing a change: `pnpm typecheck && pnpm lint && pnpm format:check && 
 | Variable | Example | Meaning |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8000/api/v1` | Django REST API base URL (http or https) |
-| `VITE_USE_MOCK_API` | `true` | `true` = mock services with fictional data, `false` = call the API |
 
 - Copy `.env.example` to `.env.local` to override values locally. `.env*` files are gitignored (except `.env.example`).
 - These values are bundled into the browser app: **never put secrets in them**.
-- Invalid values always stop the app with a clear error. **Production builds refuse missing values** (they never silently fall back to mock data). To preview a production build locally, create `.env.production.local` from `.env.example` first.
+- Invalid values always stop the app with a clear error. **Production builds refuse missing values** (they never silently fall back to a default URL). To preview a production build locally, create `.env.production.local` from `.env.example` first.
 
-## Mock mode and backend integration
+## Backend integration
 
-**Switching to the real API:** set `VITE_USE_MOCK_API=false` and `VITE_API_BASE_URL` (for example in `.env.local`) and restart. No screen changes; the contract the backend must meet is in [`docs/API_INTEGRATION.md`](docs/API_INTEGRATION.md) (see its changelog, section T).
-
-- Every domain has a typed service interface with two implementations: HTTP (`*.http.ts`) and mock (`*.mock.ts`). `src/services/registry.ts` picks one set based on `VITE_USE_MOCK_API`; screens never change.
-- In mock mode a **"Mock data"** badge is always visible in the top bar. Mock data is fictional.
-- **Demo sign-in (mock mode only):** the login page lists one fictional account per role (HR Administrator, Manager, Senior PM, Associate PM, Team Lead, Employee) with the shared demo password; click one to fill the form. The account menu offers **Switch demo user** and **Reset demo data**. Test links for password reset and invitations are shown on those pages in mock mode.
-- **Saved between reloads:** mock data and the demo session are kept in the browser's localStorage (only fictional data, never tokens), so changes survive a reload and show on every screen. "Reset demo data" in the account menu returns to the seed data.
-- **Mock HR data:** about 28 fictional employees in 6 departments, plus teams and projects, behave like a real server (each role sees only its scope; only HR can change data; duplicate emails and reporting loops are rejected).
-- **Mock attendance:** about ten weeks of fictional weekday attendance (some Late-In days, early departures and forgotten check-outs). Demo accounts start today without a check-in, so you can try check-in and check-out; the mock clock is your device clock, while all times are shown and classified in Pakistan time. HR can correct records with a reason; anyone can request a correction (for example a missed check-out) that their manager, or HR, approves. Time after 6:00 PM is shown as overtime (tracking only).
-- **Mock leave:** every active person starts the year with 7 Medical/Sick, 7 Casual and 7 Annual days. About ten fictional requests exist: some already approved or declined, others waiting for the demo Manager, Team Lead, Associate PM, Senior PM and HR accounts, so the approval inbox has work in it. A few fixed-date public holidays are seeded; everyone sees them on the Holidays page.
-- **Mock notifications:** leave actions notify the right people (HR always), attendance reminders appear after 9:15 AM for anyone who has not checked in, and two fictional HR announcements exist. Notifications are in-app only.
-- Lint blocks importing mock modules from screens or components.
-- The HTTP client (`src/services/api/`) normalizes every failure into an `ApiError`, validates responses with Zod, supports timeouts and cancellation, and has refresh-on-401 hooks. Sessions use JWT: access token in memory, refresh token in an httpOnly cookie with rotation, blacklisted on logout (wired up in Phase 2).
+- Every domain has a typed service interface and an HTTP implementation (`*.http.ts`); `src/services/registry.ts` builds them. The contract is [`docs/API_INTEGRATION.md`](docs/API_INTEGRATION.md); the backend lists its deviations in its own `docs/API_CHANGES.md`.
+- The HTTP client unwraps the backend's `{message, data}` envelope, camelizes keys and validates every response with Zod.
+- New accounts receive a temporary password by email and must choose their own password at first sign-in (`/change-password`). HR can import its employee-record sheet (Employees → Import HR sheet) and create login accounts in one click.
+- Live screens (dashboards, today's attendance, approval inboxes, summaries) refresh every 60 seconds while visible, and dashboards refresh after every change (D-106). The API has no push channel.
+- Unit tests swap the registry for an in-memory fake backend with fictional data (`src/test/fake-backend/`); lint blocks application code from importing it.
+- The HTTP client (`src/services/api/`) normalizes every failure into an `ApiError`, validates responses with Zod, supports timeouts and cancellation, and has refresh-on-401 hooks. Sessions use JWT: access token in memory, refresh token in an httpOnly cookie with rotation, blacklisted on logout.
 - Frontend role checks are for user experience only; the backend is authoritative for authentication, permissions and business rules.
 - API conventions and endpoints: [`docs/API_INTEGRATION.md`](docs/API_INTEGRATION.md).
 
@@ -80,10 +73,10 @@ src/
   app/          router, providers, layouts (app shell), navigation
   components/   ui/ (shadcn, generated), feedback/, shared/
   features/     one folder per domain (api/, components/, pages/, schemas/, lib/)
-  services/     api/ (HTTP client), mock/ (mock infrastructure), registry.ts
+  services/     api/ (HTTP client), auth/, health/, registry.ts
   lib/          env, date/time helpers, utilities
   constants/    APP_TIMEZONE, display formats
-  test/         test setup and helpers
+  test/         test setup, helpers and the fake backend used by unit tests
 ```
 
 Full rules (dependency directions, naming, deviations): [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

@@ -4,7 +4,7 @@
 // way the backend will send them; the mock does not apply attendance policy (D-028, Q-ATT-02).
 import { ANNUAL_LEAVE_ALLOWANCE, LEAVE_TYPES } from '@/types/hr'
 import { appDateKey, appWallClockToInstant, shiftDateKey, toAppIsoString } from '@/lib/datetime'
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
 import type {
   ActivityItem,
   ApprovalTask,
@@ -13,8 +13,8 @@ import type {
   HrDashboard,
   LeaveRequestSummary,
   TeamMember,
-} from '../schemas/dashboard.schema'
-import type { DashboardService } from './dashboard.service'
+} from '@/features/dashboard/schemas/dashboard.schema'
+import type { DashboardService } from '@/features/dashboard/api/dashboard.service'
 
 type Clock = () => Date
 

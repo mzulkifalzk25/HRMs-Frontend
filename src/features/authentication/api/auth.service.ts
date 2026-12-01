@@ -11,6 +11,11 @@ export interface AuthService {
   /** New access token; the refresh token rotates (D-079). Rejects with ApiError 401 when the session ended. */
   refresh(): Promise<AuthSession>
   getCurrentUser(options?: { signal?: AbortSignal }): Promise<User>
+  /**
+   * Signed-in password change (first sign-in with an emailed temporary password, D-103).
+   * Other sessions end; resolves with a fresh session whose user no longer must change it.
+   */
+  changePassword(currentPassword: string, newPassword: string): Promise<AuthSession>
   /** Always resolves for a well-formed email, whether or not an account exists (no enumeration). */
   requestPasswordReset(email: string): Promise<void>
   checkResetToken(token: string): Promise<TokenCheck>

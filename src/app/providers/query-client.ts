@@ -1,5 +1,6 @@
 // TanStack Query defaults (P1-T13).
-import { QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryClient } from '@tanstack/react-query'
+import { DASHBOARD_KEY } from '@/features/dashboard/api/use-dashboards'
 import { ApiError } from '@/services/api'
 
 export const MAX_QUERY_RETRIES = 2
@@ -15,7 +16,14 @@ export function shouldRetryQuery(failureCount: number, error: unknown): boolean 
 }
 
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
+    // Dashboards aggregate everything (attendance, leave, people, settings), so any successful
+    // change makes them stale: refresh them instead of waiting for the next poll.
+    mutationCache: new MutationCache({
+      onSuccess: () => {
+        void client.invalidateQueries({ queryKey: [DASHBOARD_KEY] })
+      },
+    }),
     defaultOptions: {
       queries: {
         retry: shouldRetryQuery,
@@ -28,4 +36,5 @@ export function createQueryClient(): QueryClient {
       },
     },
   })
+  return client
 }

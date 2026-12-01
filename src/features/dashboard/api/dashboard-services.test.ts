@@ -11,7 +11,7 @@ import {
   teamLeadDashboardSchema,
 } from '../schemas/dashboard.schema'
 import { createHttpDashboardService } from './dashboard.http'
-import { createMockDashboardService } from './dashboard.mock'
+import { createMockDashboardService } from '@/test/fake-backend/dashboard.mock'
 
 const fixedNow = () => new Date('2026-11-25T06:00:00Z') // 11:00 in Karachi
 const mock = createMockDashboardService({ latencyMs: 0, now: fixedNow })

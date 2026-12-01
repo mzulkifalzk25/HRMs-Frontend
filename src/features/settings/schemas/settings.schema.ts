@@ -3,7 +3,7 @@
 // skips (D-088), and the approval options that D-067/D-089 make configurable. The attendance
 // policy and working days are shown, not edited (Q-SET-01, Q-ATT-05 open).
 import { z } from 'zod'
-import { dateKeySchema, instantSchema, LEAVE_TYPES, type LeaveType } from '@/types/hr'
+import { dateKeySchema, instantSchema, leaveTypeMapSchema, type LeaveType } from '@/types/hr'
 
 export const DECISION_RULES = ['any', 'all', 'sequential'] as const
 export type DecisionRule = (typeof DECISION_RULES)[number]
@@ -29,7 +29,7 @@ export type Holiday = z.infer<typeof holidaySchema>
 
 export const settingsSchema = z.object({
   company: companySettingsSchema,
-  defaultAllocation: z.record(z.enum(LEAVE_TYPES), z.number().int().nonnegative()),
+  defaultAllocation: leaveTypeMapSchema(z.number().int().nonnegative()),
   approvals: z.object({ decisionRule: z.enum(DECISION_RULES), reviewRequired: z.boolean() }),
   holidays: z.array(holidaySchema),
   updatedAt: instantSchema.nullable(),

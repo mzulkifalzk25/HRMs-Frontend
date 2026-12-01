@@ -43,4 +43,19 @@ describe('createQueryClient', () => {
   it('never retries mutations automatically', () => {
     expect(createQueryClient().getDefaultOptions().mutations?.retry).toBe(false)
   })
+
+  it('marks every dashboard stale after a successful mutation, and not after a failed one', async () => {
+    const client = createQueryClient()
+    client.setQueryData(['dashboard', 'hr'], { total: 1 })
+    client.setQueryData(['leave', 'summary'], { pending: 1 })
+    const run = (fn: () => Promise<unknown>) =>
+      client.getMutationCache().build(client, { mutationFn: fn }).execute(undefined)
+
+    await run(() => Promise.reject(new Error('refused'))).catch(() => undefined)
+    expect(client.getQueryState(['dashboard', 'hr'])?.isInvalidated).toBe(false)
+
+    await run(() => Promise.resolve('ok'))
+    expect(client.getQueryState(['dashboard', 'hr'])?.isInvalidated).toBe(true)
+    expect(client.getQueryState(['leave', 'summary'])?.isInvalidated).toBe(false)
+  })
 })

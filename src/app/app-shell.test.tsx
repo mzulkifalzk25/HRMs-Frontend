@@ -2,8 +2,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { MOCK_MODE_DESCRIPTION } from '@/app/layouts/shell/mock-mode-badge'
-import { createMockAuthService } from '@/features/authentication/api/auth.mock'
+import { createMockAuthService } from '@/test/fake-backend/auth.mock'
 import { renderApp } from '@/test/render'
 
 describe('app shell (signed in)', () => {
@@ -102,13 +101,6 @@ describe('app shell (signed in)', () => {
     expect(screen.queryByRole('dialog', { name: 'Navigation' })).not.toBeInTheDocument()
     // The dashboard route is lazy-loaded: the URL changes once its code has loaded.
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/employee'))
-  })
-
-  it('shows the mock-data badge with an accessible explanation', async () => {
-    await renderApp('/profile', { signedInAs: 'employee' })
-    expect(
-      await screen.findByRole('button', { name: `Mock data. ${MOCK_MODE_DESCRIPTION}` }),
-    ).toBeInTheDocument()
   })
 
   it('shows the not-found page for unknown paths inside the shell', async () => {

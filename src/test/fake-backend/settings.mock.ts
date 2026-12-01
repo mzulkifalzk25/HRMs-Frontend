@@ -1,6 +1,6 @@
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import { mockSettingsStore, type SettingsStore } from '@/services/mock/settings-store'
-import type { SettingsService } from './settings.service'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import { mockSettingsStore, type SettingsStore } from '@/test/fake-backend/settings-store'
+import type { SettingsService } from '@/features/settings/api/settings.service'
 
 export function createMockSettingsService(
   options: { latencyMs?: number; store?: SettingsStore } = {},

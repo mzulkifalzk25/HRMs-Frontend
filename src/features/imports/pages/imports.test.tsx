@@ -18,10 +18,8 @@ describe('imports (P7)', () => {
 
     await userEvent.upload(await screen.findByLabelText('Excel file'), xlsx())
     await userEvent.click(screen.getByRole('button', { name: 'Upload and preview' }))
-    expect(
-      await screen.findByText(/Mock mode: these are fictional sample rows/),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('table', { name: 'File preview' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'File preview' })).toBeInTheDocument()
+    expect(screen.queryByText(/Mock mode/)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/^Designation/)).toHaveValue('Job title') // suggested via alias
 
     await userEvent.click(screen.getByRole('button', { name: 'Run dry run' }))

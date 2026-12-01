@@ -1,7 +1,13 @@
 // Mock NotificationService / AnnouncementService backed by the in-memory notification store.
-import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/services/mock/latency'
-import { mockNotificationStore, type NotificationStore } from '@/services/mock/notification-store'
-import type { AnnouncementService, NotificationService } from './notification.service'
+import { DEFAULT_MOCK_LATENCY_MS, simulateLatency } from '@/test/fake-backend/latency'
+import {
+  mockNotificationStore,
+  type NotificationStore,
+} from '@/test/fake-backend/notification-store'
+import type {
+  AnnouncementService,
+  NotificationService,
+} from '@/features/notifications/api/notification.service'
 
 type MockOptions = { latencyMs?: number; store?: NotificationStore }
 
