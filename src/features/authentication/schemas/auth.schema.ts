@@ -86,7 +86,11 @@ export const apiUserSchema = z
 /** Login and refresh responses: access token in the body; refresh token arrives as an httpOnly cookie. */
 export const apiSessionSchema = z.object({ access: z.string().min(1), user: apiUserSchema })
 
+/** The Django API sends `email: null` for invalid, expired and used tokens; null becomes absent. */
 export const apiTokenCheckSchema = z.object({
   status: z.enum(['valid', 'invalid', 'expired', 'used']),
-  email: z.email().optional(),
+  email: z
+    .email()
+    .nullish()
+    .transform((email) => email ?? undefined),
 })

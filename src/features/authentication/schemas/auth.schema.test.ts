@@ -113,5 +113,11 @@ describe('API schemas', () => {
     expect(apiSessionSchema.safeParse({ access: 'jwt', user }).success).toBe(true)
     expect(apiTokenCheckSchema.safeParse({ status: 'valid', email: 'x@y.test' }).success).toBe(true)
     expect(apiTokenCheckSchema.safeParse({ status: 'maybe' }).success).toBe(false)
+    // Django sends `email: null` for unusable tokens.
+    expect(apiTokenCheckSchema.parse({ status: 'expired', email: null })).toEqual({
+      status: 'expired',
+      email: undefined,
+    })
+    expect(apiTokenCheckSchema.parse({ status: 'invalid' }).status).toBe('invalid')
   })
 })
