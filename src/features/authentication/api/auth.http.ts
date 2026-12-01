@@ -1,4 +1,4 @@
-// HTTP AuthService (proposed endpoints, docs/API_INTEGRATION.md §4). The backend does not exist yet.
+// HTTP AuthService (Django endpoints, docs/API_INTEGRATION.md §C; envelope unwrapped by the client).
 // Cookies are included on login/refresh/logout so the httpOnly refresh cookie works across origins (D-079).
 import { ApiError, type HttpClient } from '@/services/api'
 import { withRefreshLock } from '@/services/auth/refresh-lock'
@@ -50,6 +50,15 @@ export function createHttpAuthService(client: HttpClient): AuthService {
 
     getCurrentUser({ signal } = {}) {
       return client.get('auth/me/', { schema: apiUserSchema, signal })
+    },
+
+    async changePassword(currentPassword, newPassword) {
+      const body = await client.post(
+        'auth/password/change/',
+        { current_password: currentPassword, new_password: newPassword },
+        { credentials: 'include', schema: apiSessionSchema },
+      )
+      return toSession(body)
     },
 
     async requestPasswordReset(email) {

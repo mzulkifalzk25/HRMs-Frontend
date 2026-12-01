@@ -30,6 +30,12 @@ export type User = {
   employeeCode: string | null
   designation: string | null
   department: string | null
+  /**
+   * True while the person still signs in with the temporary password emailed with their account.
+   * They must choose their own password before using the app; the API refuses every other call
+   * with 403 `password_change_required` until then (D-103).
+   */
+  mustChangePassword: boolean
 }
 
 /** Active session. The access token lives only in memory (D-079). */

@@ -16,6 +16,8 @@ export type AuthContextValue = {
   login(credentials: LoginCredentials): Promise<User>
   /** Blacklists the session on the server (best effort) and always clears it locally. */
   logout(): Promise<void>
+  /** First sign-in: replace the emailed temporary password; keeps the user signed in (D-103). */
+  changePassword(currentPassword: string, newPassword: string): Promise<User>
   retryRestore(): void
 }
 

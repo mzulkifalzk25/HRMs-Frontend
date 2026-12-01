@@ -98,6 +98,7 @@ describe('API schemas', () => {
       employeeCode: null,
       designation: null,
       department: null,
+      mustChangePassword: false,
     })
   })
 

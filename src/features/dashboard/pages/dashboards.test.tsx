@@ -38,6 +38,7 @@ const user: User = {
   employeeCode: null,
   designation: null,
   department: null,
+  mustChangePassword: false,
 }
 
 const zeroSummary = { total: 0, present: 0, late: 0, onLeave: 0, notCheckedIn: 0, absent: 0 }

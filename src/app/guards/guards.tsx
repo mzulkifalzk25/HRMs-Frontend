@@ -20,7 +20,12 @@ function RestoreFailed({ error, onRetry }: { error: unknown; onRetry: () => void
   )
 }
 
-/** Signed-in users only. Others go to /login with a safe return path. */
+export const CHANGE_PASSWORD_PATH = '/change-password'
+
+/**
+ * Signed-in users only. Others go to /login with a safe return path. A user who still has an
+ * emailed temporary password goes to the change-password page first (D-103).
+ */
 export function RequireAuth() {
   const { state, retryRestore } = useAuth()
   const location = useLocation()
@@ -35,6 +40,9 @@ export function RequireAuth() {
     if (state.reason === 'expired') params.set('reason', 'expired')
     const query = params.toString()
     return <Navigate to={query ? `/login?${query}` : '/login'} replace />
+  }
+  if (state.user.mustChangePassword && location.pathname !== CHANGE_PASSWORD_PATH) {
+    return <Navigate to={CHANGE_PASSWORD_PATH} replace />
   }
   return <Outlet />
 }

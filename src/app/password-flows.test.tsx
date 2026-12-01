@@ -1,9 +1,14 @@
 // Forgot / reset password and invitation flows against the mock service (P2-T05, P2-T06).
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { MOCK_INVITED_EMAIL, MOCK_TOKENS } from '@/test/fake-backend/auth.mock'
-import { renderApp } from '@/test/render'
+import { createAppRoutes } from '@/app/router/routes'
+import {
+  createMockAuthService,
+  MOCK_INVITED_EMAIL,
+  MOCK_TOKENS,
+} from '@/test/fake-backend/auth.mock'
+import { renderApp, renderRoutes } from '@/test/render'
 
 async function choosePassword(password: string, confirm = password) {
   await userEvent.type(await screen.findByLabelText('New password'), password)
@@ -87,5 +92,54 @@ describe('accept invitation', () => {
     expect(
       screen.getByText('Ask your HR administrator to send you a new invitation.'),
     ).toBeInTheDocument()
+  })
+})
+
+describe('first sign-in with an emailed temporary password (D-103)', () => {
+  const TEMPORARY = 'k7Rp-Qm2x-Vb9t'
+  const newcomer = {
+    id: 'u-tmp-001',
+    email: 'new.staff@formbaxhr.test',
+    firstName: 'New',
+    lastName: 'Staff',
+    role: 'employee' as const,
+    employeeCode: 'EMP-0099',
+    designation: null,
+    department: null,
+    password: TEMPORARY,
+    mustChangePassword: true,
+  }
+
+  it('sends the person to choose a password, then to their dashboard', async () => {
+    const authService = createMockAuthService({ latencyMs: 0, extraAccounts: [newcomer] })
+    await authService.login({ email: newcomer.email, password: TEMPORARY })
+    const { router } = renderRoutes(createAppRoutes({ authService }), '/attendance')
+    expect(await screen.findByRole('heading', { name: 'Choose your password' })).toBeVisible()
+    await userEvent.type(screen.getByLabelText('Temporary password'), TEMPORARY)
+    await choosePassword(TEMPORARY)
+    await userEvent.click(screen.getByRole('button', { name: /Save password and continue/ }))
+    expect(
+      await screen.findByText('Choose a password different from the temporary one.'),
+    ).toBeVisible()
+    await userEvent.clear(screen.getByLabelText('New password'))
+    await userEvent.clear(screen.getByLabelText('Confirm new password'))
+    await choosePassword('My own pass 2026')
+    await userEvent.click(screen.getByRole('button', { name: /Save password and continue/ }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard/employee'))
+    await expect(
+      authService.login({ email: newcomer.email, password: 'My own pass 2026' }),
+    ).resolves.toMatchObject({ user: { mustChangePassword: false } })
+  })
+
+  it('shows a wrong temporary password as a form error', async () => {
+    const authService = createMockAuthService({ latencyMs: 0, extraAccounts: [newcomer] })
+    await authService.login({ email: newcomer.email, password: TEMPORARY })
+    renderRoutes(createAppRoutes({ authService }), '/change-password')
+    await userEvent.type(await screen.findByLabelText('Temporary password'), 'wrong-one-1')
+    await choosePassword('My own pass 2026')
+    await userEvent.click(screen.getByRole('button', { name: /Save password and continue/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your current password is incorrect.',
+    )
   })
 })

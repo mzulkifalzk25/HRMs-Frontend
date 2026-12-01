@@ -8,6 +8,7 @@ import { AppLayout } from '@/app/layouts/app-layout'
 import { AuthLayout } from '@/app/layouts/auth-layout'
 import {
   AcceptInvitationPage,
+  ChangePasswordPage,
   AuthProvider,
   DASHBOARD_PATHS,
   ForgotPasswordPage,
@@ -338,6 +339,11 @@ export function createAppRoutes(
                 { index: true, element: <RoleHomeRedirect /> },
                 ...dashboardRoutes(),
                 ...employeeAndOrganizationRoutes(),
+            {
+              // First sign-in with an emailed temporary password (D-103): outside the app shell.
+              element: <AuthLayout />,
+              children: [{ path: 'change-password', element: <ChangePasswordPage /> }],
+            },
                 { path: 'profile', element: <ProfilePage />, handle: crumb('My profile') },
                 { path: '*', element: <NotFoundPage />, handle: crumb('Not found') },
               ],

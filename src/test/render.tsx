@@ -77,6 +77,7 @@ export function withSignedInUser(
     service: createMockAuthService({ latencyMs: 0 }),
     login: async () => user,
     logout: async () => {},
+    changePassword: async () => user,
     retryRestore: () => {},
     ...overrides,
   }
